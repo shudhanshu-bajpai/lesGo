@@ -1,0 +1,184 @@
+export type StayPreference = "beachside" | "central" | "quiet" | "luxury";
+
+export interface DestinationSummary {
+  code: string;
+  name: string;
+  region: string;
+  tagline: string;
+  ideal_days: number;
+  vibe_tags: string[];
+  base_flight_per_person: number;
+  daily_food_per_person: number;
+  daily_local_transport_group: number;
+}
+
+export interface HotelWeights {
+  affordability: number;
+  location: number;
+  reviews: number;
+  amenities: number;
+}
+
+export interface TripPlanRequest {
+  origin: string;
+  destination: string;
+  days: number;
+  travelers: number;
+  budget_inr: number;
+  stay_preference: StayPreference;
+  include_sightseeing: boolean;
+  hotel_weights: HotelWeights;
+}
+
+export interface FlightOption {
+  id: string;
+  airline: string;
+  flight_number: string;
+  origin: string;
+  destination: string;
+  departure_time: string;
+  arrival_time: string;
+  return_departure_time: string;
+  return_arrival_time: string;
+  duration_minutes: number;
+  stops: number;
+  price_per_person_inr: number;
+  total_price_inr: number;
+  cancellation_policy: string;
+}
+
+export interface HotelCandidate {
+  id: string;
+  name: string;
+  destination: string;
+  area: string;
+  stay_style: StayPreference;
+  price_per_night_inr: number;
+  distance_to_key_spot_km: number;
+  distance_label: string;
+  guest_rating: number;
+  review_count: number;
+  amenities: string[];
+  amenities_score: number;
+  location_score: number;
+  check_in_time: string;
+  late_checkin_supported: boolean;
+  free_cancellation_until: string;
+}
+
+export interface HotelScoreBreakdown {
+  affordability: number;
+  location: number;
+  reviews: number;
+  amenities: number;
+}
+
+export interface ScoredHotel {
+  hotel: HotelCandidate;
+  total_score: number;
+  total_stay_cost_inr: number;
+  rooms_needed: number;
+  is_best_match: boolean;
+  within_budget: boolean;
+  breakdown: HotelScoreBreakdown;
+  match_reason: string;
+}
+
+export interface HotelScoreRequest {
+  destination: string;
+  nights: number;
+  travelers: number;
+  target_hotel_budget_inr: number;
+  stay_preference: StayPreference;
+  weights: HotelWeights;
+}
+
+export interface HotelScoreResponse {
+  destination: string;
+  normalized_weights: HotelWeights;
+  ranked_hotels: ScoredHotel[];
+}
+
+export interface BudgetLineItem {
+  category: "flights" | "hotel" | "transport" | "food" | "activities";
+  label: string;
+  subtitle: string;
+  estimated_inr: number;
+  actual_inr?: number | null;
+  share_percent: number;
+}
+
+export interface BudgetSummary {
+  total_budget_inr: number;
+  estimated_total_inr: number;
+  remaining_inr: number;
+  status: "under_budget" | "tight" | "over_budget";
+  items: BudgetLineItem[];
+}
+
+export interface ItineraryItem {
+  id: string;
+  day: number;
+  start_time: string;
+  end_time: string;
+  title: string;
+  category:
+    | "flight"
+    | "transfer"
+    | "checkin"
+    | "sightseeing"
+    | "food"
+    | "activity"
+    | "checkout";
+  location: string;
+  estimated_cost_inr: number;
+  is_outdoor: boolean;
+  status: "scheduled" | "adjusted" | "swapped" | "cancelled";
+  notes: string;
+}
+
+export interface TripPlanResponse {
+  trip_id: string;
+  title: string;
+  origin: string;
+  destination: string;
+  days: number;
+  nights: number;
+  travelers: number;
+  stay_preference: string;
+  budget: BudgetSummary;
+  selected_flight: FlightOption;
+  recommended_hotels: ScoredHotel[];
+  selected_hotel_id: string;
+  itinerary: ItineraryItem[];
+  booking_readiness_note: string;
+}
+
+export type DisruptionType = "flight_delay" | "heavy_rain" | "cab_unavailable";
+
+export interface ReplanSimulationRequest {
+  trip_plan: TripPlanResponse;
+  disruption_type: DisruptionType;
+  delay_hours: number;
+  affected_day: number;
+}
+
+export interface ReplanAction {
+  id: string;
+  component: "flight" | "transfer" | "hotel" | "itinerary";
+  title: string;
+  before: string;
+  after: string;
+  auto_action: string;
+  cost_delta_inr: number;
+  severity: "info" | "warning" | "critical";
+}
+
+export interface ReplanSimulationResponse {
+  disruption_summary: string;
+  impact_level: "low" | "medium" | "high";
+  actions: ReplanAction[];
+  adjusted_itinerary: ItineraryItem[];
+  updated_estimated_total_inr: number;
+  updated_remaining_inr: number;
+}
