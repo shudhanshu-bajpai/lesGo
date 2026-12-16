@@ -2,6 +2,7 @@ import type {
   DestinationSummary,
   HotelScoreRequest,
   HotelScoreResponse,
+  PriceComparisonResponse,
   ReplanSimulationRequest,
   ReplanSimulationResponse,
   TripPlanRequest,
@@ -10,6 +11,12 @@ import type {
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
+
+export function getRadarWsUrl(tripId: string, destination: string): string {
+  const wsBase = API_BASE.replace(/^http/, "ws");
+  const params = new URLSearchParams({ destination });
+  return `${wsBase}/api/v1/ws/trips/${encodeURIComponent(tripId)}/radar?${params.toString()}`;
+}
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -52,4 +59,18 @@ export const wayloApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  comparePrices: (params: {
+    origin: string;
+    destination: string;
+    days: number;
+    travelers: number;
+  }) => {
+    const query = new URLSearchParams({
+      origin: params.origin,
+      destination: params.destination,
+      days: String(params.days),
+      travelers: String(params.travelers),
+    });
+    return requestJson<PriceComparisonResponse>(`/api/v1/prices/compare?${query.toString()}`);
+  },
 };

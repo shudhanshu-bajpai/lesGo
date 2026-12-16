@@ -176,3 +176,80 @@ class ReplanSimulationResponse(BaseModel):
     adjusted_itinerary: list[ItineraryItem]
     updated_estimated_total_inr: int
     updated_remaining_inr: int
+
+
+class ProviderQuote(BaseModel):
+    provider: str
+    provider_type: Literal["direct", "ota", "metasearch", "local"]
+    item_label: str
+    base_price_inr: int
+    taxes_inr: int
+    convenience_fee_inr: int
+    discount_inr: int
+    final_price_inr: int
+    cancellation_summary: str
+    perks: list[str]
+    booking_url: str
+    is_best_deal: bool
+    savings_vs_highest_inr: int
+
+
+class PriceComparisonCategory(BaseModel):
+    category: Literal["flights", "hotels", "cabs"]
+    title: str
+    subtitle: str
+    best_provider: str
+    best_price_inr: int
+    max_savings_inr: int
+    quotes: list[ProviderQuote]
+
+
+class PriceComparisonResponse(BaseModel):
+    origin: str
+    destination: str
+    days: int
+    travelers: int
+    total_potential_savings_inr: int
+    categories: list[PriceComparisonCategory]
+
+
+class RadarLandmark(BaseModel):
+    id: str
+    name: str
+    kind: Literal["hotel", "spot", "airport", "food"]
+    x: float
+    y: float
+
+
+class MeetupPin(BaseModel):
+    label: str
+    x: float
+    y: float
+    set_by: str
+    updated_at: str
+
+
+class RadarMember(BaseModel):
+    id: str
+    name: str
+    initials: str
+    color: str
+    x: float
+    y: float
+    status: str
+    battery_percent: int
+    distance_to_meetup: str
+    eta_label: str
+    ghost_mode: bool = False
+    is_self: bool = False
+    last_seen: str
+
+
+class RadarState(BaseModel):
+    trip_id: str
+    destination: str
+    sharing_scope: str
+    landmarks: list[RadarLandmark]
+    meetup_pin: MeetupPin
+    members: list[RadarMember]
+

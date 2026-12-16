@@ -182,3 +182,80 @@ export interface ReplanSimulationResponse {
   updated_estimated_total_inr: number;
   updated_remaining_inr: number;
 }
+
+export interface ProviderQuote {
+  provider: string;
+  provider_type: "direct" | "ota" | "metasearch" | "local";
+  item_label: string;
+  base_price_inr: number;
+  taxes_inr: number;
+  convenience_fee_inr: number;
+  discount_inr: number;
+  final_price_inr: number;
+  cancellation_summary: string;
+  perks: string[];
+  booking_url: string;
+  is_best_deal: boolean;
+  savings_vs_highest_inr: number;
+}
+
+export interface PriceComparisonCategory {
+  category: "flights" | "hotels" | "cabs";
+  title: string;
+  subtitle: string;
+  best_provider: string;
+  best_price_inr: number;
+  max_savings_inr: number;
+  quotes: ProviderQuote[];
+}
+
+export interface PriceComparisonResponse {
+  origin: string;
+  destination: string;
+  days: number;
+  travelers: number;
+  total_potential_savings_inr: number;
+  categories: PriceComparisonCategory[];
+}
+
+export interface RadarLandmark {
+  id: string;
+  name: string;
+  kind: "hotel" | "spot" | "airport" | "food";
+  x: number;
+  y: number;
+}
+
+export interface MeetupPin {
+  label: string;
+  x: number;
+  y: number;
+  set_by: string;
+  updated_at: string;
+}
+
+export interface RadarMember {
+  id: string;
+  name: string;
+  initials: string;
+  color: string;
+  x: number;
+  y: number;
+  status: string;
+  battery_percent: number;
+  distance_to_meetup: string;
+  eta_label: string;
+  ghost_mode: boolean;
+  is_self: boolean;
+  last_seen: string;
+}
+
+export interface RadarState {
+  trip_id: string;
+  destination: string;
+  sharing_scope: string;
+  landmarks: RadarLandmark[];
+  meetup_pin: MeetupPin;
+  members: RadarMember[];
+}
+

@@ -1,10 +1,11 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from app.adapters.mock_providers import MockTravelProvider
 from app.domain.schemas import (
     DestinationSummary,
     HotelScoreRequest,
     HotelScoreResponse,
+    PriceComparisonResponse,
     ReplanSimulationRequest,
     ReplanSimulationResponse,
     TripPlanRequest,
@@ -12,7 +13,9 @@ from app.domain.schemas import (
 )
 from app.services.hotel_scorer import score_hotels
 from app.services.planner import build_trip_plan
+from app.services.price_comparator import compare_prices
 from app.services.replanner import simulate_replan
+from app.services.trip_radar import radar_manager
 
 router = APIRouter(prefix="/api/v1", tags=["waylo"])
 provider = MockTravelProvider()
@@ -54,3 +57,35 @@ def rank_hotels(payload: HotelScoreRequest) -> HotelScoreResponse:
 @router.post("/trips/replan", response_model=ReplanSimulationResponse)
 def replan_trip(payload: ReplanSimulationRequest) -> ReplanSimulationResponse:
     return simulate_replan(payload)
+
+
+@router.get("/prices/compare", response_model=PriceComparisonResponse)
+def get_price_comparison(
+    origin: str = Query(default="Lucknow"),
+    destination: str = Query(default="Goa"),
+    days: int = Query(default=5, ge=2, le=14),
+    travelers: int = Query(default=3, ge=1, le=12),
+) -> PriceComparisonResponse:
+    return compare_prices(
+        origin=origin,
+        destination=destination,
+        days=days,
+        travelers=travelers,
+        provider=provider,
+    )
+
+
+@router.websocket("/ws/trips/{trip_id}/radar")
+async def trip_radar_socket(
+    websocket: WebSocket,
+    trip_id: str,
+    destination: str = Query(default="Goa"),
+) -> None:
+    await radar_manager.connect(trip_id, destination, websocket)
+    try:
+        while True:
+            event = await websocket.receive_json()
+            await radar_manager.handle_event(trip_id, destination, event)
+    except WebSocketDisconnect:
+        radar_manager.disconnect(trip_id, websocket)
+

@@ -125,3 +125,40 @@ def test_dynamic_replanning_flight_delay_and_rain():
     rain_data = rain_res.json()
     assert len(rain_data["actions"]) >= 1
     assert any(item["status"] == "swapped" for item in rain_data["adjusted_itinerary"])
+
+
+def test_cross_site_price_comparison():
+    res = client.get(
+        "/api/v1/prices/compare",
+        params={"origin": "Lucknow", "destination": "Goa", "days": 5, "travelers": 3},
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["destination"] == "Goa"
+    assert data["total_potential_savings_inr"] > 0
+    assert len(data["categories"]) == 3
+    for cat in data["categories"]:
+        quotes = cat["quotes"]
+        assert quotes[0]["is_best_deal"] is True
+        assert quotes[0]["final_price_inr"] <= quotes[-1]["final_price_inr"]
+
+
+def test_trip_radar_websocket_room():
+    with client.websocket_connect("/api/v1/ws/trips/test-trip-1/radar?destination=Goa") as ws:
+        initial = ws.receive_json()
+        assert initial["type"] == "state"
+        assert initial["payload"]["destination"] == "Goa"
+        assert len(initial["payload"]["members"]) >= 3
+
+        # Drop a custom meetup pin
+        ws.send_json({"type": "set_meetup", "label": "Fort Aguada Gate", "x": 36, "y": 76})
+        updated = ws.receive_json()
+        assert updated["type"] == "state"
+        assert updated["payload"]["meetup_pin"]["label"] == "Fort Aguada Gate"
+
+        # Toggle Ghost Mode
+        ws.send_json({"type": "update_self", "ghost_mode": True})
+        ghost_state = ws.receive_json()
+        self_member = next(m for m in ghost_state["payload"]["members"] if m["is_self"])
+        assert self_member["ghost_mode"] is True
+

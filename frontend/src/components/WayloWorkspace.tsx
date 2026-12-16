@@ -9,6 +9,8 @@ import {
   LayoutDashboard,
   Lock,
   Plane,
+  Radio,
+  Scale,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -21,7 +23,9 @@ import { BudgetBreakdown } from "@/components/BudgetBreakdown";
 import { DynamicReplanner } from "@/components/DynamicReplanner";
 import { HotelScoringEngine } from "@/components/HotelScoringEngine";
 import { ItineraryTimeline } from "@/components/ItineraryTimeline";
+import { PriceCompareStudio } from "@/components/PriceCompareStudio";
 import { TripHeroBanner } from "@/components/TripHeroBanner";
+import { TripRadarPanel } from "@/components/TripRadarPanel";
 import type {
   DestinationSummary,
   ReplanSimulationResponse,
@@ -30,7 +34,7 @@ import type {
   TripPlanResponse,
 } from "@/types/waylo";
 
-type ActiveTab = "overview" | "hotels" | "itinerary" | "replan";
+type ActiveTab = "overview" | "prices" | "hotels" | "itinerary" | "radar" | "replan";
 
 const DEFAULT_FORM = {
   origin: "Lucknow",
@@ -44,8 +48,10 @@ const DEFAULT_FORM = {
 
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string; icon: typeof LayoutDashboard }> = [
   { id: "overview", label: "Trip Overview", icon: LayoutDashboard },
+  { id: "prices", label: "Price Compare", icon: Scale },
   { id: "hotels", label: "Hotel Match Engine", icon: Building2 },
   { id: "itinerary", label: "Live Itinerary", icon: CalendarClock },
+  { id: "radar", label: "Live Squad Radar", icon: Radio },
   { id: "replan", label: "Autopilot Replanner", icon: Zap },
 ];
 
@@ -570,6 +576,8 @@ export function WayloWorkspace() {
                 </div>
               )}
 
+              {activeTab === "prices" && <PriceCompareStudio plan={plan} />}
+
               {activeTab === "hotels" && (
                 <HotelScoringEngine
                   key={`${plan.trip_id}-hotels`}
@@ -588,6 +596,8 @@ export function WayloWorkspace() {
               )}
 
               {activeTab === "itinerary" && <ItineraryTimeline items={plan.itinerary} />}
+
+              {activeTab === "radar" && <TripRadarPanel plan={plan} onNotify={showToast} />}
 
               {activeTab === "replan" && (
                 <div className="space-y-6">
