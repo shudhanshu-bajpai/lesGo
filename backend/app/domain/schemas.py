@@ -1,0 +1,178 @@
+from __future__ import annotations
+
+from typing import Literal
+from pydantic import BaseModel, Field
+
+
+class DestinationSummary(BaseModel):
+    code: str
+    name: str
+    region: str
+    tagline: str
+    ideal_days: int
+    vibe_tags: list[str]
+    base_flight_per_person: int
+    daily_food_per_person: int
+    daily_local_transport_group: int
+
+
+class HotelWeights(BaseModel):
+    affordability: float = Field(default=29.0, ge=0, le=100)
+    location: float = Field(default=20.0, ge=0, le=100)
+    reviews: float = Field(default=22.0, ge=0, le=100)
+    amenities: float = Field(default=29.0, ge=0, le=100)
+
+
+class TripPlanRequest(BaseModel):
+    origin: str = Field(default="Lucknow", min_length=2)
+    destination: str = Field(default="Goa", min_length=2)
+    days: int = Field(default=5, ge=2, le=14)
+    travelers: int = Field(default=3, ge=1, le=12)
+    budget_inr: int = Field(default=60000, ge=5000, le=2000000)
+    stay_preference: Literal["beachside", "central", "quiet", "luxury"] = "beachside"
+    include_sightseeing: bool = True
+    hotel_weights: HotelWeights = Field(default_factory=HotelWeights)
+
+
+class FlightOption(BaseModel):
+    id: str
+    airline: str
+    flight_number: str
+    origin: str
+    destination: str
+    departure_time: str
+    arrival_time: str
+    return_departure_time: str
+    return_arrival_time: str
+    duration_minutes: int
+    stops: int
+    price_per_person_inr: int
+    total_price_inr: int
+    cancellation_policy: str
+
+
+class HotelCandidate(BaseModel):
+    id: str
+    name: str
+    destination: str
+    area: str
+    stay_style: Literal["beachside", "central", "quiet", "luxury"]
+    price_per_night_inr: int
+    distance_to_key_spot_km: float
+    distance_label: str
+    guest_rating: float = Field(ge=0, le=5)
+    review_count: int
+    amenities: list[str]
+    amenities_score: float = Field(ge=0, le=100)
+    location_score: float = Field(ge=0, le=100)
+    check_in_time: str = "14:00"
+    late_checkin_supported: bool = True
+    free_cancellation_until: str = "48h before check-in"
+
+
+class HotelScoreBreakdown(BaseModel):
+    affordability: float
+    location: float
+    reviews: float
+    amenities: float
+
+
+class ScoredHotel(BaseModel):
+    hotel: HotelCandidate
+    total_score: float
+    total_stay_cost_inr: int
+    rooms_needed: int
+    is_best_match: bool
+    within_budget: bool
+    breakdown: HotelScoreBreakdown
+    match_reason: str
+
+
+class HotelScoreRequest(BaseModel):
+    destination: str = "Goa"
+    nights: int = Field(default=4, ge=1, le=13)
+    travelers: int = Field(default=3, ge=1, le=12)
+    target_hotel_budget_inr: int = Field(default=15000, ge=1000)
+    stay_preference: Literal["beachside", "central", "quiet", "luxury"] = "beachside"
+    weights: HotelWeights = Field(default_factory=HotelWeights)
+
+
+class HotelScoreResponse(BaseModel):
+    destination: str
+    normalized_weights: HotelWeights
+    ranked_hotels: list[ScoredHotel]
+
+
+class BudgetLineItem(BaseModel):
+    category: Literal["flights", "hotel", "transport", "food", "activities"]
+    label: str
+    subtitle: str
+    estimated_inr: int
+    actual_inr: int | None = None
+    share_percent: float
+
+
+class ItineraryItem(BaseModel):
+    id: str
+    day: int
+    start_time: str
+    end_time: str
+    title: str
+    category: Literal["flight", "transfer", "checkin", "sightseeing", "food", "activity", "checkout"]
+    location: str
+    estimated_cost_inr: int
+    is_outdoor: bool = False
+    status: Literal["scheduled", "adjusted", "swapped", "cancelled"] = "scheduled"
+    notes: str = ""
+
+
+class BudgetSummary(BaseModel):
+    total_budget_inr: int
+    estimated_total_inr: int
+    remaining_inr: int
+    status: Literal["under_budget", "tight", "over_budget"]
+    items: list[BudgetLineItem]
+
+
+class TripPlanResponse(BaseModel):
+    trip_id: str
+    title: str
+    origin: str
+    destination: str
+    days: int
+    nights: int
+    travelers: int
+    stay_preference: str
+    budget: BudgetSummary
+    selected_flight: FlightOption
+    recommended_hotels: list[ScoredHotel]
+    selected_hotel_id: str
+    itinerary: list[ItineraryItem]
+    booking_readiness_note: str
+
+
+class ReplanSimulationRequest(BaseModel):
+    trip_plan: TripPlanResponse
+    disruption_type: Literal["flight_delay", "heavy_rain", "cab_unavailable"] = "flight_delay"
+    delay_hours: int = Field(default=3, ge=1, le=8)
+    affected_day: int = Field(default=1, ge=1, le=14)
+
+
+class ReplanAction(BaseModel):
+    id: str
+    component: Literal["flight", "transfer", "hotel", "itinerary"]
+    title: str
+    before: str
+    after: str
+    auto_action: str
+    cost_delta_inr: int = 0
+    severity: Literal["info", "warning", "critical"] = "warning"
+
+
+class ReplanSimulationResponse(BaseModel):
+    disruption_summary: str
+    impact_level: Literal["low", "medium", "high"]
+    actions: list[ReplanAction]
+    adjusted_itinerary: list[ItineraryItem]
+    updated_estimated_total_inr: int
+    updated_remaining_inr: int
