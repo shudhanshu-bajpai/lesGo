@@ -186,7 +186,7 @@ def build_trip_plan(request: TripPlanRequest, provider: TravelProviderAdapter) -
     itinerary.sort(key=lambda x: (x.day, x.start_time))
 
     return TripPlanResponse(
-        trip_id=f"wyl-{uuid.uuid4().hex[:8]}",
+        trip_id=f"lsg-{uuid.uuid4().hex[:8]}",
         title=f"Your {dest.name} Trip",
         origin=selected_flight.origin,
         destination=dest.name,

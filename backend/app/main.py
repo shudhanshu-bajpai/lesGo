@@ -7,7 +7,7 @@ from app.core.config import settings
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    description="Waylo — Less planning. More travelling. Phase 1 Modular Monolith API.",
+    description="lesGo — Less planning. More travelling. Phase 1 Modular Monolith API.",
 )
 
 app.add_middleware(
@@ -24,7 +24,7 @@ app.include_router(waylo_router)
 @app.get("/")
 def root() -> dict[str, str]:
     return {
-        "name": "Waylo",
+        "name": "lesGo",
         "tagline": "Less planning. More travelling.",
         "docs": "/docs",
     }

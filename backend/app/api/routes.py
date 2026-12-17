@@ -17,13 +17,13 @@ from app.services.price_comparator import compare_prices
 from app.services.replanner import simulate_replan
 from app.services.trip_radar import radar_manager
 
-router = APIRouter(prefix="/api/v1", tags=["waylo"])
+router = APIRouter(prefix="/api/v1", tags=["lesgo"])
 provider = MockTravelProvider()
 
 
 @router.get("/health")
 def health_check() -> dict[str, str]:
-    return {"status": "ok", "service": "waylo-backend", "phase": "1"}
+    return {"status": "ok", "service": "lesgo-backend", "phase": "1"}
 
 
 @router.get("/destinations", response_model=list[DestinationSummary])

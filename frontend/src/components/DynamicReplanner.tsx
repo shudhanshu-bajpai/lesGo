@@ -94,7 +94,7 @@ export function DynamicReplanner({
             Dynamic Trip Replanning Simulator
           </h2>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            Trigger a real-world disruption to preview how Waylo coordinates every downstream
+            Trigger a real-world disruption to preview how lesGo coordinates every downstream
             booking.
           </p>
         </div>

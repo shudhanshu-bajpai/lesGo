@@ -316,7 +316,7 @@ class MockTravelProvider(TravelProviderAdapter):
             code=key[:3].upper() or "DST",
             name=name.strip().title(),
             region="Custom Destination",
-            tagline="Curated Waylo multi-day journey",
+            tagline="Curated lesGo multi-day journey",
             ideal_days=4,
             vibe_tags=["Sightseeing", "Local Food", "Explore"],
             base_flight_per_person=7800,

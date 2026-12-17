@@ -1,7 +1,7 @@
 [project]
-name = "waylo-backend"
+name = "lesgo-backend"
 version = "0.1.0"
-description = "Waylo Travel Operating System — Modular Monolith Backend"
+description = "lesGo Travel Operating System — Modular Monolith Backend"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115.0",

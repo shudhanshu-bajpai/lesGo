@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Waylo — Less planning. More travelling.",
+  title: "lesGo — Less planning. More travelling.",
   description:
     "End-to-end personal travel operating system: trip planning, weighted hotel scoring, budget tracking, and dynamic replanning.",
 };

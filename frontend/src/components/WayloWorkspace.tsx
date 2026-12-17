@@ -104,7 +104,7 @@ export function WayloWorkspace() {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to reach Waylo backend on http://localhost:8000"
+          : "Unable to reach lesGo backend on http://localhost:8000"
       );
     } finally {
       setLoading(false);
@@ -231,7 +231,7 @@ export function WayloWorkspace() {
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                  Waylo
+                  lesGo
                 </span>
                 <span className="rounded-md bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-700 ring-1 ring-teal-200 dark:bg-teal-950 dark:text-teal-300 dark:ring-teal-800">
                   OS
@@ -334,7 +334,7 @@ export function WayloWorkspace() {
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-600 text-white">
                   <Compass className="h-4 w-4" />
                 </div>
-                <span className="font-bold text-slate-900 dark:text-white">Waylo</span>
+                <span className="font-bold text-slate-900 dark:text-white">lesGo</span>
               </div>
 
               {destinations.length > 0 && (
@@ -532,7 +532,7 @@ export function WayloWorkspace() {
         <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6">
           {error && (
             <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
-              <p className="font-semibold">Could not connect to the Waylo FastAPI backend.</p>
+              <p className="font-semibold">Could not connect to the lesGo FastAPI backend.</p>
               <p className="mt-1 text-xs opacity-90">{error}</p>
               <p className="mt-2 font-mono text-xs">
                 cd backend &amp;&amp; uv run uvicorn app.main:app --reload --port 8000
