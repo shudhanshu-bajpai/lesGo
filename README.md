@@ -1,4 +1,4 @@
-# Waylo — Less planning. More travelling.
+# lesGo — Less planning. More travelling.
 
 End-to-end personal travel operating system built as a **Next.js (TypeScript + Tailwind CSS)** frontend and **Python / FastAPI** modular monolith backend.
 
