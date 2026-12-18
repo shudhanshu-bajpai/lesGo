@@ -162,3 +162,71 @@ def test_trip_radar_websocket_room():
         self_member = next(m for m in ghost_state["payload"]["members"] if m["is_self"])
         assert self_member["ghost_mode"] is True
 
+
+def test_surprise_me_budget_discovery():
+    res = client.post(
+        "/api/v1/trips/surprise",
+        json={
+            "origin": "Lucknow",
+            "budget_inr": 20000,
+            "days": 4,
+            "travelers": 1,
+            "preferred_vibes": ["Adventure", "Budget"],
+            "stay_preference": "central",
+        },
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert len(data["matches"]) == 8
+    assert data["affordable_count"] >= 2
+    top = data["matches"][0]
+    assert top["feasibility"] in ("comfortable", "tight")
+    assert top["estimated_total_inr"] <= 20000
+
+
+def test_group_trip_voting_and_debt_simplification():
+    trip_id = "lsg-group-test"
+    initial = client.get(f"/api/v1/trips/{trip_id}/group?destination=Goa").json()
+    assert len(initial["members"]) == 3
+    assert initial["consensus"]["safe_per_person_budget_inr"] == 20000
+    assert sum(b["net_balance_inr"] for b in initial["balances"]) == 0
+    assert len(initial["settlements"]) >= 1
+
+    # Add a 4th friend with a tighter budget -> lowers safe per-person ceiling
+    added = client.post(
+        f"/api/v1/trips/{trip_id}/group/members?destination=Goa",
+        json={
+            "name": "Kabir",
+            "max_budget_inr": 18000,
+            "preferred_stay": "beachside",
+            "preferred_vibes": ["Beach", "Cafes"],
+            "upi_id": "kabir@okaxis",
+        },
+    ).json()
+    assert len(added["members"]) == 4
+    assert added["consensus"]["safe_per_person_budget_inr"] == 18000
+
+    # Cast a vote on the 2nd hotel option
+    second_hotel_poll_id = added["hotel_polls"][1]["id"]
+    voted = client.post(
+        f"/api/v1/trips/{trip_id}/group/vote?destination=Goa",
+        json={"member_id": "you", "option_id": second_hotel_poll_id},
+    ).json()
+    poll = next(p for p in voted["hotel_polls"] if p["id"] == second_hotel_poll_id)
+    assert "you" in poll["voter_ids"]
+
+    # Add a new group dinner expense and verify net balances sum to zero
+    with_exp = client.post(
+        f"/api/v1/trips/{trip_id}/group/expenses?destination=Goa",
+        json={
+            "title": "Candolim Beach Shack Dinner",
+            "category": "food",
+            "amount_inr": 3600,
+            "paid_by_member_id": "riya",
+            "split_among_member_ids": [m["id"] for m in voted["members"]],
+        },
+    ).json()
+    assert sum(b["net_balance_inr"] for b in with_exp["balances"]) == 0
+    assert len(with_exp["settlements"]) <= len(with_exp["members"]) - 1
+
+

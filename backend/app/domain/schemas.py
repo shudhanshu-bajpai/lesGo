@@ -253,3 +253,135 @@ class RadarState(BaseModel):
     meetup_pin: MeetupPin
     members: list[RadarMember]
 
+
+class SurpriseDiscoveryRequest(BaseModel):
+    origin: str = Field(default="Lucknow", min_length=2)
+    budget_inr: int = Field(default=20000, ge=5000, le=2000000)
+    days: int = Field(default=4, ge=2, le=14)
+    travelers: int = Field(default=1, ge=1, le=12)
+    preferred_vibes: list[str] = Field(default_factory=list)
+    stay_preference: Literal["beachside", "central", "quiet", "luxury"] = "central"
+
+
+class SurpriseDestinationMatch(BaseModel):
+    destination: DestinationSummary
+    fit_score: float
+    feasibility: Literal["comfortable", "tight", "stretch", "over_budget"]
+    estimated_total_inr: int
+    remaining_inr: int
+    per_person_inr: int
+    flights_inr: int
+    hotel_inr: int
+    transport_inr: int
+    food_inr: int
+    activities_inr: int
+    top_hotel_name: str
+    top_hotel_nightly_inr: int
+    matched_vibes: list[str]
+    highlights: list[str]
+    recommended_stay_preference: Literal["beachside", "central", "quiet", "luxury"]
+
+
+class SurpriseDiscoveryResponse(BaseModel):
+    origin: str
+    budget_inr: int
+    days: int
+    travelers: int
+    preferred_vibes: list[str]
+    affordable_count: int
+    matches: list[SurpriseDestinationMatch]
+
+
+class GroupMember(BaseModel):
+    id: str
+    name: str
+    initials: str
+    color: str
+    max_budget_inr: int = Field(ge=2000)
+    preferred_stay: Literal["beachside", "central", "quiet", "luxury"] = "beachside"
+    preferred_vibes: list[str] = Field(default_factory=list)
+    upi_id: str = ""
+
+
+class GroupMemberCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    max_budget_inr: int = Field(ge=2000, le=500000)
+    preferred_stay: Literal["beachside", "central", "quiet", "luxury"] = "beachside"
+    preferred_vibes: list[str] = Field(default_factory=list)
+    upi_id: str = ""
+
+
+class GroupConsensus(BaseModel):
+    safe_per_person_budget_inr: int
+    recommended_group_budget_inr: int
+    consensus_stay_preference: Literal["beachside", "central", "quiet", "luxury"]
+    shared_vibes: list[str]
+    summary: str
+
+
+class PollOption(BaseModel):
+    id: str
+    category: Literal["hotel", "activity"]
+    title: str
+    subtitle: str
+    price_label: str
+    voter_ids: list[str] = Field(default_factory=list)
+    vote_count: int = 0
+    vote_percent: float = 0.0
+    is_leading: bool = False
+
+
+class GroupVoteRequest(BaseModel):
+    member_id: str
+    option_id: str
+
+
+class GroupExpense(BaseModel):
+    id: str
+    title: str
+    category: Literal["flights", "hotel", "transport", "food", "activities", "other"] = "other"
+    amount_inr: int = Field(ge=1)
+    paid_by_member_id: str
+    split_among_member_ids: list[str]
+    created_at: str
+
+
+class GroupExpenseCreateRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=100)
+    category: Literal["flights", "hotel", "transport", "food", "activities", "other"] = "food"
+    amount_inr: int = Field(ge=1, le=5000000)
+    paid_by_member_id: str
+    split_among_member_ids: list[str] = Field(min_length=1)
+
+
+class MemberBalance(BaseModel):
+    member_id: str
+    member_name: str
+    paid_inr: int
+    share_inr: int
+    net_balance_inr: int
+
+
+class SettlementTransfer(BaseModel):
+    from_member_id: str
+    from_name: str
+    to_member_id: str
+    to_name: str
+    to_upi_id: str
+    amount_inr: int
+    upi_link: str
+
+
+class GroupTripState(BaseModel):
+    trip_id: str
+    destination: str
+    members: list[GroupMember]
+    consensus: GroupConsensus
+    hotel_polls: list[PollOption]
+    activity_polls: list[PollOption]
+    expenses: list[GroupExpense]
+    total_logged_spend_inr: int
+    balances: list[MemberBalance]
+    settlements: list[SettlementTransfer]
+
+

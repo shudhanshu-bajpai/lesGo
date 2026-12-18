@@ -3,18 +3,26 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 from app.adapters.mock_providers import MockTravelProvider
 from app.domain.schemas import (
     DestinationSummary,
+    GroupExpenseCreateRequest,
+    GroupMemberCreateRequest,
+    GroupTripState,
+    GroupVoteRequest,
     HotelScoreRequest,
     HotelScoreResponse,
     PriceComparisonResponse,
     ReplanSimulationRequest,
     ReplanSimulationResponse,
+    SurpriseDiscoveryRequest,
+    SurpriseDiscoveryResponse,
     TripPlanRequest,
     TripPlanResponse,
 )
+from app.services.group_planner import group_trip_manager
 from app.services.hotel_scorer import score_hotels
 from app.services.planner import build_trip_plan
 from app.services.price_comparator import compare_prices
 from app.services.replanner import simulate_replan
+from app.services.surprise_discovery import discover_surprise_trips
 from app.services.trip_radar import radar_manager
 
 router = APIRouter(prefix="/api/v1", tags=["lesgo"])
@@ -88,4 +96,55 @@ async def trip_radar_socket(
             await radar_manager.handle_event(trip_id, destination, event)
     except WebSocketDisconnect:
         radar_manager.disconnect(trip_id, websocket)
+
+
+@router.post("/trips/surprise", response_model=SurpriseDiscoveryResponse)
+def surprise_me_discovery(payload: SurpriseDiscoveryRequest) -> SurpriseDiscoveryResponse:
+    return discover_surprise_trips(payload, provider)
+
+
+@router.get("/trips/{trip_id}/group", response_model=GroupTripState)
+def get_group_trip_state(
+    trip_id: str,
+    destination: str = Query(default="Goa"),
+) -> GroupTripState:
+    return group_trip_manager.get_or_create(trip_id, destination, provider)
+
+
+@router.post("/trips/{trip_id}/group/members", response_model=GroupTripState)
+def add_group_member(
+    trip_id: str,
+    payload: GroupMemberCreateRequest,
+    destination: str = Query(default="Goa"),
+) -> GroupTripState:
+    return group_trip_manager.add_member(trip_id, destination, payload, provider)
+
+
+@router.post("/trips/{trip_id}/group/vote", response_model=GroupTripState)
+def cast_group_vote(
+    trip_id: str,
+    payload: GroupVoteRequest,
+    destination: str = Query(default="Goa"),
+) -> GroupTripState:
+    return group_trip_manager.toggle_vote(
+        trip_id, destination, payload.member_id, payload.option_id, provider
+    )
+
+
+@router.post("/trips/{trip_id}/group/expenses", response_model=GroupTripState)
+def add_group_expense(
+    trip_id: str,
+    payload: GroupExpenseCreateRequest,
+    destination: str = Query(default="Goa"),
+) -> GroupTripState:
+    return group_trip_manager.add_expense(trip_id, destination, payload, provider)
+
+
+@router.delete("/trips/{trip_id}/group/expenses/{expense_id}", response_model=GroupTripState)
+def delete_group_expense(
+    trip_id: str,
+    expense_id: str,
+    destination: str = Query(default="Goa"),
+) -> GroupTripState:
+    return group_trip_manager.delete_expense(trip_id, destination, expense_id, provider)
 

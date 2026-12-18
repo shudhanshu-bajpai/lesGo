@@ -259,3 +259,114 @@ export interface RadarState {
   members: RadarMember[];
 }
 
+export interface SurpriseDiscoveryRequest {
+  origin: string;
+  budget_inr: number;
+  days: number;
+  travelers: number;
+  preferred_vibes: string[];
+  stay_preference: StayPreference;
+}
+
+export interface SurpriseDestinationMatch {
+  destination: DestinationSummary;
+  fit_score: number;
+  feasibility: "comfortable" | "tight" | "stretch" | "over_budget";
+  estimated_total_inr: number;
+  remaining_inr: number;
+  per_person_inr: number;
+  flights_inr: number;
+  hotel_inr: number;
+  transport_inr: number;
+  food_inr: number;
+  activities_inr: number;
+  top_hotel_name: string;
+  top_hotel_nightly_inr: number;
+  matched_vibes: string[];
+  highlights: string[];
+  recommended_stay_preference: StayPreference;
+}
+
+export interface SurpriseDiscoveryResponse {
+  origin: string;
+  budget_inr: number;
+  days: number;
+  travelers: number;
+  preferred_vibes: string[];
+  affordable_count: number;
+  matches: SurpriseDestinationMatch[];
+}
+
+export interface GroupMember {
+  id: string;
+  name: string;
+  initials: string;
+  color: string;
+  max_budget_inr: number;
+  preferred_stay: StayPreference;
+  preferred_vibes: string[];
+  upi_id: string;
+}
+
+export interface GroupConsensus {
+  safe_per_person_budget_inr: number;
+  recommended_group_budget_inr: number;
+  consensus_stay_preference: StayPreference;
+  shared_vibes: string[];
+  summary: string;
+}
+
+export interface PollOption {
+  id: string;
+  category: "hotel" | "activity";
+  title: string;
+  subtitle: string;
+  price_label: string;
+  voter_ids: string[];
+  vote_count: number;
+  vote_percent: number;
+  is_leading: boolean;
+}
+
+export interface GroupExpense {
+  id: string;
+  title: string;
+  category: "flights" | "hotel" | "transport" | "food" | "activities" | "other";
+  amount_inr: number;
+  paid_by_member_id: string;
+  split_among_member_ids: string[];
+  created_at: string;
+}
+
+export interface MemberBalance {
+  member_id: string;
+  member_name: string;
+  paid_inr: number;
+  share_inr: number;
+  net_balance_inr: number;
+}
+
+export interface SettlementTransfer {
+  from_member_id: string;
+  from_name: string;
+  to_member_id: string;
+  to_name: string;
+  to_upi_id: string;
+  amount_inr: number;
+  upi_link: string;
+}
+
+export interface GroupTripState {
+  trip_id: string;
+  destination: string;
+  members: GroupMember[];
+  consensus: GroupConsensus;
+  hotel_polls: PollOption[];
+  activity_polls: PollOption[];
+  expenses: GroupExpense[];
+  total_logged_spend_inr: number;
+  balances: MemberBalance[];
+  settlements: SettlementTransfer[];
+}
+
+

@@ -53,6 +53,34 @@ const DESTINATION_THEMES: Record<
     badge: "Backwaters & Coast",
     code: "COK",
   },
+  rishikesh: {
+    gradient:
+      "from-slate-950 via-cyan-950 to-emerald-950",
+    accent: "from-cyan-400/20 via-teal-400/15 to-emerald-400/20",
+    badge: "River & Adventure",
+    code: "DED",
+  },
+  udaipur: {
+    gradient:
+      "from-slate-950 via-purple-950 to-amber-950",
+    accent: "from-amber-400/20 via-rose-400/15 to-purple-400/20",
+    badge: "City of Lakes",
+    code: "UDR",
+  },
+  pondicherry: {
+    gradient:
+      "from-slate-950 via-sky-950 to-amber-950",
+    accent: "from-amber-300/20 via-sky-400/15 to-teal-400/15",
+    badge: "French Quarter Coast",
+    code: "PNY",
+  },
+  coorg: {
+    gradient:
+      "from-stone-950 via-emerald-950 to-lime-950",
+    accent: "from-lime-400/20 via-emerald-400/15 to-amber-400/15",
+    badge: "Coffee Highlands",
+    code: "MYQ",
+  },
 };
 
 export function TripHeroBanner({

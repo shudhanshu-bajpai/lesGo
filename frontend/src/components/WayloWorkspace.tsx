@@ -21,9 +21,11 @@ import {
 import { formatInr, wayloApi } from "@/lib/api";
 import { BudgetBreakdown } from "@/components/BudgetBreakdown";
 import { DynamicReplanner } from "@/components/DynamicReplanner";
+import { GroupTripStudio } from "@/components/GroupTripStudio";
 import { HotelScoringEngine } from "@/components/HotelScoringEngine";
 import { ItineraryTimeline } from "@/components/ItineraryTimeline";
 import { PriceCompareStudio } from "@/components/PriceCompareStudio";
+import { SurpriseDiscoveryStudio } from "@/components/SurpriseDiscoveryStudio";
 import { TripHeroBanner } from "@/components/TripHeroBanner";
 import { TripRadarPanel } from "@/components/TripRadarPanel";
 import type {
@@ -34,7 +36,15 @@ import type {
   TripPlanResponse,
 } from "@/types/waylo";
 
-type ActiveTab = "overview" | "prices" | "hotels" | "itinerary" | "radar" | "replan";
+type ActiveTab =
+  | "overview"
+  | "surprise"
+  | "group"
+  | "prices"
+  | "hotels"
+  | "itinerary"
+  | "radar"
+  | "replan";
 
 const DEFAULT_FORM = {
   origin: "Lucknow",
@@ -48,6 +58,8 @@ const DEFAULT_FORM = {
 
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string; icon: typeof LayoutDashboard }> = [
   { id: "overview", label: "Trip Overview", icon: LayoutDashboard },
+  { id: "surprise", label: "Surprise Me", icon: Sparkles },
+  { id: "group", label: "Group Voting & Split", icon: Users },
   { id: "prices", label: "Price Compare", icon: Scale },
   { id: "hotels", label: "Hotel Match Engine", icon: Building2 },
   { id: "itinerary", label: "Live Itinerary", icon: CalendarClock },
@@ -56,8 +68,6 @@ const NAV_ITEMS: Array<{ id: ActiveTab; label: string; icon: typeof LayoutDashbo
 ];
 
 const UPCOMING_MODULES = [
-  { label: "Group Voting & Split", phase: "Phase 2", icon: Users },
-  { label: "Surprise Me Discovery", phase: "Phase 2", icon: Sparkles },
   { label: "Direct Bookings", phase: "Phase 2", icon: Plane },
 ];
 
@@ -75,12 +85,12 @@ export function WayloWorkspace() {
   const [error, setError] = useState<string | null>(null);
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
 
-  function showToast(message: string) {
+  const showToast = useCallback((message: string) => {
     setToast(message);
     window.setTimeout(() => {
       setToast((current) => (current === message ? null : current));
     }, 3200);
-  }
+  }, []);
 
   const generatePlan = useCallback(async (input: typeof DEFAULT_FORM) => {
     setLoading(true);
@@ -574,6 +584,57 @@ export function WayloWorkspace() {
                     onSelectHotel={handleSelectHotel}
                   />
                 </div>
+              )}
+
+              {activeTab === "surprise" && (
+                <SurpriseDiscoveryStudio
+                  defaultOrigin={form.origin}
+                  onLaunchDestination={(picked) => {
+                    const nextForm = {
+                      ...form,
+                      origin: picked.origin,
+                      destination: picked.destination,
+                      days: picked.days,
+                      travelers: picked.travelers,
+                      budget_inr: picked.budget_inr,
+                      stay_preference: picked.stay_preference,
+                    };
+                    setForm(nextForm);
+                    generatePlan(nextForm);
+                    setActiveTab("overview");
+                    showToast(`Launched ${picked.destination} trip package from Surprise Me!`);
+                  }}
+                />
+              )}
+
+              {activeTab === "group" && (
+                <GroupTripStudio
+                  plan={plan}
+                  onApplyGroupBudget={(budgetInr, travelersCount, stayPref) => {
+                    const nextForm = {
+                      ...form,
+                      budget_inr: budgetInr,
+                      travelers: travelersCount,
+                      stay_preference: stayPref,
+                    };
+                    setForm(nextForm);
+                    generatePlan(nextForm);
+                    setActiveTab("overview");
+                    showToast(`Applied group sweet-spot budget (${formatInr(budgetInr)}) for ${travelersCount} travellers`);
+                  }}
+                  onApplyWinningHotelByName={(hotelName) => {
+                    const matched = plan.recommended_hotels.find(
+                      (h) => h.hotel.name.toLowerCase() === hotelName.toLowerCase()
+                    );
+                    if (matched) {
+                      handleSelectHotel(matched);
+                      setActiveTab("overview");
+                    } else {
+                      showToast(`Winning hotel "${hotelName}" noted for your stay`);
+                    }
+                  }}
+                  onNotify={showToast}
+                />
               )}
 
               {activeTab === "prices" && <PriceCompareStudio plan={plan} />}

@@ -1,10 +1,14 @@
 import type {
   DestinationSummary,
+  GroupTripState,
   HotelScoreRequest,
   HotelScoreResponse,
   PriceComparisonResponse,
   ReplanSimulationRequest,
   ReplanSimulationResponse,
+  StayPreference,
+  SurpriseDiscoveryRequest,
+  SurpriseDiscoveryResponse,
   TripPlanRequest,
   TripPlanResponse,
 } from "@/types/waylo";
@@ -73,4 +77,56 @@ export const wayloApi = {
     });
     return requestJson<PriceComparisonResponse>(`/api/v1/prices/compare?${query.toString()}`);
   },
+  discoverSurprise: (payload: SurpriseDiscoveryRequest) =>
+    requestJson<SurpriseDiscoveryResponse>("/api/v1/trips/surprise", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getGroupState: (tripId: string, destination: string) =>
+    requestJson<GroupTripState>(
+      `/api/v1/trips/${encodeURIComponent(tripId)}/group?destination=${encodeURIComponent(destination)}`
+    ),
+  addGroupMember: (
+    tripId: string,
+    destination: string,
+    payload: {
+      name: string;
+      max_budget_inr: number;
+      preferred_stay: StayPreference;
+      preferred_vibes: string[];
+      upi_id: string;
+    }
+  ) =>
+    requestJson<GroupTripState>(
+      `/api/v1/trips/${encodeURIComponent(tripId)}/group/members?destination=${encodeURIComponent(destination)}`,
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+  castGroupVote: (tripId: string, destination: string, memberId: string, optionId: string) =>
+    requestJson<GroupTripState>(
+      `/api/v1/trips/${encodeURIComponent(tripId)}/group/vote?destination=${encodeURIComponent(destination)}`,
+      {
+        method: "POST",
+        body: JSON.stringify({ member_id: memberId, option_id: optionId }),
+      }
+    ),
+  addGroupExpense: (
+    tripId: string,
+    destination: string,
+    payload: {
+      title: string;
+      category: "flights" | "hotel" | "transport" | "food" | "activities" | "other";
+      amount_inr: number;
+      paid_by_member_id: string;
+      split_among_member_ids: string[];
+    }
+  ) =>
+    requestJson<GroupTripState>(
+      `/api/v1/trips/${encodeURIComponent(tripId)}/group/expenses?destination=${encodeURIComponent(destination)}`,
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+  deleteGroupExpense: (tripId: string, destination: string, expenseId: string) =>
+    requestJson<GroupTripState>(
+      `/api/v1/trips/${encodeURIComponent(tripId)}/group/expenses/${encodeURIComponent(expenseId)}?destination=${encodeURIComponent(destination)}`,
+      { method: "DELETE" }
+    ),
 };
