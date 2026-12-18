@@ -284,6 +284,51 @@ class DestinationWeatherResponse(BaseModel):
     days: list[DailyWeatherForecast]
 
 
+SagaFailureMode = Literal[
+    "none",
+    "hotel_sold_out_after_payment",
+    "payment_declined",
+    "transfer_unavailable",
+]
+
+
+class BookingSagaStep(BaseModel):
+    step_index: int
+    code: str
+    phase: Literal["forward", "compensation", "fallback"]
+    provider: str
+    title: str
+    status: Literal["succeeded", "failed", "compensated", "skipped"]
+    external_ref: str | None = None
+    amount_inr: int = 0
+    latency_ms: int = 0
+    detail: str
+
+
+class BookingCheckoutRequest(BaseModel):
+    idempotency_key: str = Field(min_length=4, max_length=120)
+    simulate_failure: SagaFailureMode = "none"
+
+
+class BookingSagaRecord(BaseModel):
+    booking_id: str
+    trip_id: str
+    idempotency_key: str
+    simulate_failure: SagaFailureMode
+    status: Literal["confirmed", "rolled_back", "partially_confirmed"]
+    idempotent_replay: bool = False
+    total_payable_inr: int
+    refunded_inr: int = 0
+    flight_pnr: str | None = None
+    hotel_confirmation: str | None = None
+    payment_id: str | None = None
+    refund_id: str | None = None
+    transfer_voucher: str | None = None
+    summary: str
+    steps: list[BookingSagaStep]
+    created_at: str
+
+
 class SurpriseDiscoveryRequest(BaseModel):
     origin: str = Field(default="Lucknow", min_length=2)
     budget_inr: int = Field(default=20000, ge=5000, le=2000000)

@@ -422,5 +422,44 @@ export interface SavedTripDetail {
   updated_at: string;
 }
 
+export type SagaFailureMode =
+  | "none"
+  | "hotel_sold_out_after_payment"
+  | "payment_declined"
+  | "transfer_unavailable";
+
+export interface BookingSagaStep {
+  step_index: number;
+  code: string;
+  phase: "forward" | "compensation" | "fallback";
+  provider: string;
+  title: string;
+  status: "succeeded" | "failed" | "compensated" | "skipped";
+  external_ref: string | null;
+  amount_inr: number;
+  latency_ms: number;
+  detail: string;
+}
+
+export interface BookingSagaRecord {
+  booking_id: string;
+  trip_id: string;
+  idempotency_key: string;
+  simulate_failure: SagaFailureMode;
+  status: "confirmed" | "rolled_back" | "partially_confirmed";
+  idempotent_replay: boolean;
+  total_payable_inr: number;
+  refunded_inr: number;
+  flight_pnr: string | null;
+  hotel_confirmation: string | null;
+  payment_id: string | null;
+  refund_id: string | null;
+  transfer_voucher: string | null;
+  summary: string;
+  steps: BookingSagaStep[];
+  created_at: string;
+}
+
+
 
 

@@ -3,6 +3,8 @@ from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconn
 from app.adapters.mock_providers import MockTravelProvider
 from app.db.repository import trip_repository
 from app.domain.schemas import (
+    BookingCheckoutRequest,
+    BookingSagaRecord,
     DestinationSummary,
     DestinationWeatherResponse,
     GroupExpenseCreateRequest,
@@ -22,6 +24,7 @@ from app.domain.schemas import (
     TripPlanResponse,
     TripUpdateRequest,
 )
+from app.services.booking_saga import execute_booking_saga
 from app.services.group_planner import group_trip_manager
 from app.services.hotel_scorer import score_hotels
 from app.services.planner import build_trip_plan
@@ -201,4 +204,20 @@ def delete_group_expense(
     destination: str = Query(default="Goa"),
 ) -> GroupTripState:
     return group_trip_manager.delete_expense(trip_id, destination, expense_id, provider)
+
+
+@router.get("/trips/{trip_id}/bookings", response_model=list[BookingSagaRecord])
+def list_trip_bookings(trip_id: str) -> list[BookingSagaRecord]:
+    return trip_repository.list_bookings_for_trip(trip_id)
+
+
+@router.post("/trips/{trip_id}/bookings/checkout", response_model=BookingSagaRecord)
+def checkout_trip_booking(
+    trip_id: str,
+    payload: BookingCheckoutRequest,
+) -> BookingSagaRecord:
+    record = trip_repository.get_trip_record(trip_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail=f"Trip '{trip_id}' not found.")
+    return execute_booking_saga(record["plan"], payload)
 

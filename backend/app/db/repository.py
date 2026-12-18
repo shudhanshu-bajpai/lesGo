@@ -7,7 +7,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from app.domain.schemas import GroupTripState, RadarState, SavedTripSummary, TripPlanResponse
+from app.domain.schemas import (
+    BookingSagaRecord,
+    GroupTripState,
+    RadarState,
+    SavedTripSummary,
+    TripPlanResponse,
+)
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "lesgo.db"
 
@@ -77,6 +83,15 @@ class TripRepository:
                 destination TEXT NOT NULL,
                 state_json TEXT NOT NULL,
                 updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS booking_sagas (
+                booking_id TEXT PRIMARY KEY,
+                trip_id TEXT NOT NULL,
+                idempotency_key TEXT NOT NULL UNIQUE,
+                status TEXT NOT NULL,
+                record_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
             );
             """
         )
@@ -200,6 +215,7 @@ class TripRepository:
         with self._connect() as conn:
             conn.execute("DELETE FROM group_states WHERE trip_id = ?", (trip_id,))
             conn.execute("DELETE FROM radar_states WHERE trip_id = ?", (trip_id,))
+            conn.execute("DELETE FROM booking_sagas WHERE trip_id = ?", (trip_id,))
             cur = conn.execute("DELETE FROM trips WHERE trip_id = ?", (trip_id,))
             return cur.rowcount > 0
 
@@ -252,6 +268,51 @@ class TripRepository:
                 (state.trip_id, state.destination, state.model_dump_json(), _utc_now_iso()),
             )
         return state
+
+    # --- Booking Sagas ---
+    def get_booking_by_idempotency_key(self, idempotency_key: str) -> BookingSagaRecord | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT record_json FROM booking_sagas WHERE idempotency_key = ?",
+                (idempotency_key,),
+            ).fetchone()
+        if row is None:
+            return None
+        return BookingSagaRecord.model_validate_json(row["record_json"])
+
+    def save_booking_saga(self, record: BookingSagaRecord) -> BookingSagaRecord:
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO booking_sagas (booking_id, trip_id, idempotency_key, status, record_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(booking_id) DO UPDATE SET
+                    status = excluded.status,
+                    record_json = excluded.record_json
+                """,
+                (
+                    record.booking_id,
+                    record.trip_id,
+                    record.idempotency_key,
+                    record.status,
+                    record.model_dump_json(),
+                    record.created_at,
+                ),
+            )
+        return record
+
+    def list_bookings_for_trip(self, trip_id: str, limit: int = 15) -> list[BookingSagaRecord]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT record_json FROM booking_sagas
+                WHERE trip_id = ?
+                ORDER BY created_at DESC
+                LIMIT ?
+                """,
+                (trip_id, limit),
+            ).fetchall()
+        return [BookingSagaRecord.model_validate_json(r["record_json"]) for r in rows]
 
 
 trip_repository = TripRepository()

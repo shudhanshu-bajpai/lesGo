@@ -309,5 +309,62 @@ def test_weather_forecast_endpoint_and_gps_radar():
         assert updated["meetup_pin"]["lat"] == 30.1033
 
 
+def test_booking_saga_happy_path_idempotency_and_rollback():
+    plan = client.post(
+        "/api/v1/trips/plan",
+        json={
+            "origin": "Lucknow",
+            "destination": "Goa",
+            "days": 5,
+            "travelers": 3,
+            "budget_inr": 60000,
+        },
+    ).json()
+    trip_id = plan["trip_id"]
+
+    # 1. Happy path checkout
+    key1 = f"chk-{trip_id}-happy"
+    first = client.post(
+        f"/api/v1/trips/{trip_id}/bookings/checkout",
+        json={"idempotency_key": key1, "simulate_failure": "none"},
+    )
+    assert first.status_code == 200
+    b1 = first.json()
+    assert b1["status"] == "confirmed"
+    assert b1["idempotent_replay"] is False
+    assert b1["flight_pnr"] and b1["hotel_confirmation"] and b1["payment_id"]
+
+    # 2. Idempotency replay with same key returns identical booking_id & replay flag
+    replay = client.post(
+        f"/api/v1/trips/{trip_id}/bookings/checkout",
+        json={"idempotency_key": key1, "simulate_failure": "none"},
+    ).json()
+    assert replay["booking_id"] == b1["booking_id"]
+    assert replay["idempotent_replay"] is True
+
+    # 3. Hotel sold out after payment -> full reverse-order Saga rollback!
+    key2 = f"chk-{trip_id}-rollback"
+    rb = client.post(
+        f"/api/v1/trips/{trip_id}/bookings/checkout",
+        json={"idempotency_key": key2, "simulate_failure": "hotel_sold_out_after_payment"},
+    ).json()
+    assert rb["status"] == "rolled_back"
+    assert rb["refunded_inr"] == rb["total_payable_inr"]
+    assert rb["refund_id"] is not None
+    step_codes = [s["code"] for s in rb["steps"]]
+    assert step_codes == [
+        "HOLD_FLIGHT",
+        "AUTHORIZE_PAYMENT",
+        "RESERVE_HOTEL",
+        "REFUND_PAYMENT",
+        "VOID_FLIGHT_HOLD",
+    ]
+
+    # 4. Persisted booking history lists both attempts
+    history = client.get(f"/api/v1/trips/{trip_id}/bookings").json()
+    assert len(history) == 2
+
+
+
 
 

@@ -9,7 +9,6 @@ import {
   Compass,
   FolderClock,
   LayoutDashboard,
-  Lock,
   Plane,
   Radio,
   Scale,
@@ -23,6 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 import { formatInr, wayloApi } from "@/lib/api";
+import { BookingSagaStudio } from "@/components/BookingSagaStudio";
 import { BudgetBreakdown } from "@/components/BudgetBreakdown";
 import { DynamicReplanner } from "@/components/DynamicReplanner";
 import { GroupTripStudio } from "@/components/GroupTripStudio";
@@ -50,7 +50,8 @@ type ActiveTab =
   | "hotels"
   | "itinerary"
   | "radar"
-  | "replan";
+  | "replan"
+  | "bookings";
 
 const DEFAULT_FORM = {
   origin: "Lucknow",
@@ -71,10 +72,7 @@ const NAV_ITEMS: Array<{ id: ActiveTab; label: string; icon: typeof LayoutDashbo
   { id: "itinerary", label: "Live Itinerary", icon: CalendarClock },
   { id: "radar", label: "Live Squad Radar", icon: Radio },
   { id: "replan", label: "Autopilot Replanner", icon: Zap },
-];
-
-const UPCOMING_MODULES = [
-  { label: "Direct Bookings", phase: "Phase 2", icon: Plane },
+  { id: "bookings", label: "Direct Bookings", icon: Plane },
 ];
 
 interface WayloWorkspaceProps {
@@ -488,33 +486,6 @@ export function WayloWorkspace({ initialTripId }: WayloWorkspaceProps = {}) {
               </div>
             </div>
           )}
-
-          {/* Roadmap Modules */}
-          <div className="mt-7">
-            <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Coming Next
-            </p>
-            <div className="mt-2 space-y-1">
-              {UPCOMING_MODULES.map((mod) => {
-                const Icon = mod.icon;
-                return (
-                  <div
-                    key={mod.label}
-                    className="flex items-center justify-between rounded-xl px-3 py-2 text-xs text-slate-400 dark:text-slate-500"
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      <Icon className="h-3.5 w-3.5" />
-                      {mod.label}
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-slate-900 dark:text-slate-400">
-                      <Lock className="h-2.5 w-2.5" />
-                      {mod.phase}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
         </div>
 
         {/* Engine Status Footer */}
@@ -915,6 +886,10 @@ export function WayloWorkspace({ initialTripId }: WayloWorkspaceProps = {}) {
                   <ItineraryTimeline items={plan.itinerary} />
                 </div>
               )}
+
+              {activeTab === "bookings" && (
+                <BookingSagaStudio plan={plan} onNotify={showToast} />
+              )}
             </>
           )}
         </main>
@@ -991,12 +966,13 @@ export function WayloWorkspace({ initialTripId }: WayloWorkspaceProps = {}) {
                 type="button"
                 onClick={() => {
                   setReviewOpen(false);
-                  showToast("Package locked in Phase 1 sandbox (live checkout coming in Phase 2)");
+                  setActiveTab("bookings");
+                  showToast("Opened Direct Bookings Saga checkout");
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
               >
                 <CheckCircle2 className="h-4 w-4" />
-                Approve Illustrative Plan
+                Proceed to Direct Booking Saga
               </button>
             </div>
           </div>

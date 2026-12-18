@@ -1,4 +1,5 @@
 import type {
+  BookingSagaRecord,
   DestinationSummary,
   DestinationWeatherResponse,
   GroupTripState,
@@ -7,6 +8,7 @@ import type {
   PriceComparisonResponse,
   ReplanSimulationRequest,
   ReplanSimulationResponse,
+  SagaFailureMode,
   SavedTripDetail,
   SavedTripSummary,
   StayPreference,
@@ -156,5 +158,15 @@ export const wayloApi = {
     requestJson<GroupTripState>(
       `/api/v1/trips/${encodeURIComponent(tripId)}/group/expenses/${encodeURIComponent(expenseId)}?destination=${encodeURIComponent(destination)}`,
       { method: "DELETE" }
+    ),
+  listBookings: (tripId: string) =>
+    requestJson<BookingSagaRecord[]>(`/api/v1/trips/${encodeURIComponent(tripId)}/bookings`),
+  checkoutBooking: (
+    tripId: string,
+    payload: { idempotency_key: string; simulate_failure: SagaFailureMode }
+  ) =>
+    requestJson<BookingSagaRecord>(
+      `/api/v1/trips/${encodeURIComponent(tripId)}/bookings/checkout`,
+      { method: "POST", body: JSON.stringify(payload) }
     ),
 };
