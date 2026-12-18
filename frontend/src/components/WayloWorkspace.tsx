@@ -32,6 +32,7 @@ import { PriceCompareStudio } from "@/components/PriceCompareStudio";
 import { SurpriseDiscoveryStudio } from "@/components/SurpriseDiscoveryStudio";
 import { TripHeroBanner } from "@/components/TripHeroBanner";
 import { TripRadarPanel } from "@/components/TripRadarPanel";
+import { WeatherForecastStrip } from "@/components/WeatherForecastStrip";
 import type {
   DestinationSummary,
   ReplanSimulationResponse,
@@ -365,6 +366,23 @@ export function WayloWorkspace({ initialTripId }: WayloWorkspaceProps = {}) {
       setHasAppliedReplan(false);
       persistPlanUpdate(originalPlan, originalPlan, false);
       showToast("Restored original trip schedule");
+    }
+  }
+
+  async function handleAutoReplanRain(affectedDay: number) {
+    if (!plan) return;
+    try {
+      const result = await wayloApi.simulateReplan({
+        trip_plan: plan,
+        disruption_type: "heavy_rain",
+        delay_hours: 2,
+        affected_day: affectedDay,
+      });
+      handleApplyReplan(result);
+      showToast(`Live weather auto-replan applied for Day ${affectedDay} rain!`);
+    } catch {
+      setActiveTab("replan");
+      showToast("Opened Autopilot Replanner for rain adjustment");
     }
   }
 
@@ -780,6 +798,11 @@ export function WayloWorkspace({ initialTripId }: WayloWorkspaceProps = {}) {
 
               {activeTab === "overview" && (
                 <div className="space-y-6">
+                  <WeatherForecastStrip
+                    destination={plan.destination}
+                    days={plan.days}
+                    onAutoReplanRain={handleAutoReplanRain}
+                  />
                   <BudgetBreakdown plan={plan} onOpenReview={() => setReviewOpen(true)} />
                   <HotelScoringEngine
                     key={`${plan.trip_id}-overview`}
@@ -868,7 +891,16 @@ export function WayloWorkspace({ initialTripId }: WayloWorkspaceProps = {}) {
                 />
               )}
 
-              {activeTab === "itinerary" && <ItineraryTimeline items={plan.itinerary} />}
+              {activeTab === "itinerary" && (
+                <div className="space-y-6">
+                  <WeatherForecastStrip
+                    destination={plan.destination}
+                    days={plan.days}
+                    onAutoReplanRain={handleAutoReplanRain}
+                  />
+                  <ItineraryTimeline items={plan.itinerary} />
+                </div>
+              )}
 
               {activeTab === "radar" && <TripRadarPanel plan={plan} onNotify={showToast} />}
 

@@ -219,12 +219,16 @@ class RadarLandmark(BaseModel):
     kind: Literal["hotel", "spot", "airport", "food"]
     x: float
     y: float
+    lat: float = 15.5180
+    lng: float = 73.7630
 
 
 class MeetupPin(BaseModel):
     label: str
     x: float
     y: float
+    lat: float = 15.5180
+    lng: float = 73.7630
     set_by: str
     updated_at: str
 
@@ -236,6 +240,8 @@ class RadarMember(BaseModel):
     color: str
     x: float
     y: float
+    lat: float = 15.5180
+    lng: float = 73.7630
     status: str
     battery_percent: int
     distance_to_meetup: str
@@ -248,10 +254,34 @@ class RadarMember(BaseModel):
 class RadarState(BaseModel):
     trip_id: str
     destination: str
+    center_lat: float = 15.5180
+    center_lng: float = 73.7630
     sharing_scope: str
     landmarks: list[RadarLandmark]
     meetup_pin: MeetupPin
     members: list[RadarMember]
+
+
+class DailyWeatherForecast(BaseModel):
+    day: int
+    date: str
+    condition: str
+    weather_code: int
+    temp_min_c: float
+    temp_max_c: float
+    rain_probability_pct: int
+    precipitation_mm: float
+    is_rain_alert: bool
+
+
+class DestinationWeatherResponse(BaseModel):
+    destination: str
+    latitude: float
+    longitude: float
+    source: Literal["live_open_meteo", "fallback_seasonal"]
+    rain_alert_days: list[int]
+    recommendation: str
+    days: list[DailyWeatherForecast]
 
 
 class SurpriseDiscoveryRequest(BaseModel):

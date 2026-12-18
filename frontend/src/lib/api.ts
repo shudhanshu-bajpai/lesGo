@@ -1,5 +1,6 @@
 import type {
   DestinationSummary,
+  DestinationWeatherResponse,
   GroupTripState,
   HotelScoreRequest,
   HotelScoreResponse,
@@ -50,6 +51,10 @@ export function formatInr(amount: number): string {
 export const wayloApi = {
   health: () => requestJson<{ status: string; service: string; phase: string }>("/api/v1/health"),
   listDestinations: () => requestJson<DestinationSummary[]>("/api/v1/destinations"),
+  getWeather: (destination: string, days: number) =>
+    requestJson<DestinationWeatherResponse>(
+      `/api/v1/weather?destination=${encodeURIComponent(destination)}&days=${days}`
+    ),
   createTripPlan: (payload: TripPlanRequest) =>
     requestJson<TripPlanResponse>("/api/v1/trips/plan", {
       method: "POST",

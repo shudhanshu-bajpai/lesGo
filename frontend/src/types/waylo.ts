@@ -224,12 +224,16 @@ export interface RadarLandmark {
   kind: "hotel" | "spot" | "airport" | "food";
   x: number;
   y: number;
+  lat: number;
+  lng: number;
 }
 
 export interface MeetupPin {
   label: string;
   x: number;
   y: number;
+  lat: number;
+  lng: number;
   set_by: string;
   updated_at: string;
 }
@@ -241,6 +245,8 @@ export interface RadarMember {
   color: string;
   x: number;
   y: number;
+  lat: number;
+  lng: number;
   status: string;
   battery_percent: number;
   distance_to_meetup: string;
@@ -253,10 +259,34 @@ export interface RadarMember {
 export interface RadarState {
   trip_id: string;
   destination: string;
+  center_lat: number;
+  center_lng: number;
   sharing_scope: string;
   landmarks: RadarLandmark[];
   meetup_pin: MeetupPin;
   members: RadarMember[];
+}
+
+export interface DailyWeatherForecast {
+  day: number;
+  date: string;
+  condition: string;
+  weather_code: number;
+  temp_min_c: number;
+  temp_max_c: number;
+  rain_probability_pct: number;
+  precipitation_mm: number;
+  is_rain_alert: boolean;
+}
+
+export interface DestinationWeatherResponse {
+  destination: string;
+  latitude: number;
+  longitude: number;
+  source: "live_open_meteo" | "fallback_seasonal";
+  rain_alert_days: number[];
+  recommendation: string;
+  days: DailyWeatherForecast[];
 }
 
 export interface SurpriseDiscoveryRequest {

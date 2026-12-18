@@ -4,6 +4,7 @@ from app.adapters.mock_providers import MockTravelProvider
 from app.db.repository import trip_repository
 from app.domain.schemas import (
     DestinationSummary,
+    DestinationWeatherResponse,
     GroupExpenseCreateRequest,
     GroupMemberCreateRequest,
     GroupTripState,
@@ -28,6 +29,7 @@ from app.services.price_comparator import compare_prices
 from app.services.replanner import simulate_replan
 from app.services.surprise_discovery import discover_surprise_trips
 from app.services.trip_radar import radar_manager
+from app.services.weather import get_destination_weather
 
 router = APIRouter(prefix="/api/v1", tags=["lesgo"])
 provider = MockTravelProvider()
@@ -41,6 +43,14 @@ def health_check() -> dict[str, str]:
 @router.get("/destinations", response_model=list[DestinationSummary])
 def list_destinations() -> list[DestinationSummary]:
     return provider.list_destinations()
+
+
+@router.get("/weather", response_model=DestinationWeatherResponse)
+def get_weather_forecast(
+    destination: str = Query(default="Goa"),
+    days: int = Query(default=5, ge=2, le=10),
+) -> DestinationWeatherResponse:
+    return get_destination_weather(destination=destination, days=days)
 
 
 @router.post("/trips/plan", response_model=TripPlanResponse)

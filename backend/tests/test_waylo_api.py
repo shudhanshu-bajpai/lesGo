@@ -283,4 +283,31 @@ def test_trip_persistence_crud_and_shareable_lookup():
     assert client.get(f"/api/v1/trips/{trip_id}").status_code == 404
 
 
+def test_weather_forecast_endpoint_and_gps_radar():
+    res = client.get("/api/v1/weather", params={"destination": "Goa", "days": 5})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["destination"] == "Goa"
+    assert len(data["days"]) == 5
+    assert data["source"] in ("live_open_meteo", "fallback_seasonal")
+
+    # Verify real GPS coordinates + Haversine recalculation on WebSocket radar
+    with client.websocket_connect("/api/v1/ws/trips/gps-test-1/radar?destination=Rishikesh") as ws:
+        initial = ws.receive_json()["payload"]
+        assert initial["center_lat"] > 29.0
+        assert all("lat" in lm and "lng" in lm for lm in initial["landmarks"])
+        ws.send_json(
+            {
+                "type": "set_meetup",
+                "label": "Triveni Ghat",
+                "lat": 30.1033,
+                "lng": 78.2994,
+            }
+        )
+        updated = ws.receive_json()["payload"]
+        assert updated["meetup_pin"]["label"] == "Triveni Ghat"
+        assert updated["meetup_pin"]["lat"] == 30.1033
+
+
+
 

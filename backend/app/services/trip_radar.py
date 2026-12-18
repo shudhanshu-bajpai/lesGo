@@ -11,43 +11,83 @@ from app.domain.schemas import MeetupPin, RadarLandmark, RadarMember, RadarState
 
 DESTINATION_RADAR_PRESETS: dict[str, dict] = {
     "goa": {
-        "center": (15.5180, 73.7630),
+        "center": (15.5150, 73.7700),
         "landmarks": [
-            RadarLandmark(id="lm-hotel", name="Palm Crest Hotel", kind="hotel", x=48, y=52),
-            RadarLandmark(id="lm-beach", name="Candolim Beach", kind="spot", x=28, y=46),
-            RadarLandmark(id="lm-fort", name="Fort Aguada", kind="spot", x=36, y=76),
-            RadarLandmark(id="lm-airport", name="GOI Airport Route", kind="airport", x=82, y=74),
-            RadarLandmark(id="lm-cafe", name="Baga Shack Strip", kind="food", x=26, y=22),
+            RadarLandmark(id="lm-hotel", name="Palm Crest Hotel", kind="hotel", x=48, y=52, lat=15.5186, lng=73.7652),
+            RadarLandmark(id="lm-beach", name="Candolim Beach", kind="spot", x=28, y=46, lat=15.5180, lng=73.7618),
+            RadarLandmark(id="lm-fort", name="Fort Aguada", kind="spot", x=36, y=76, lat=15.4926, lng=73.7737),
+            RadarLandmark(id="lm-airport", name="GOI Airport Route", kind="airport", x=82, y=74, lat=15.4750, lng=73.8160),
+            RadarLandmark(id="lm-cafe", name="Baga Shack Strip", kind="food", x=26, y=22, lat=15.5553, lng=73.7517),
         ],
     },
     "jaipur": {
-        "center": (26.9124, 75.7873),
+        "center": (26.9239, 75.8267),
         "landmarks": [
-            RadarLandmark(id="lm-hotel", name="Haveli Alsisar", kind="hotel", x=50, y=54),
-            RadarLandmark(id="lm-fort", name="Amber Fort", kind="spot", x=68, y=22),
-            RadarLandmark(id="lm-mahal", name="Hawa Mahal", kind="spot", x=56, y=42),
-            RadarLandmark(id="lm-airport", name="JAI Airport", kind="airport", x=74, y=82),
-            RadarLandmark(id="lm-bazaar", name="Johari Bazaar", kind="food", x=42, y=48),
+            RadarLandmark(id="lm-hotel", name="Haveli Alsisar", kind="hotel", x=50, y=54, lat=26.9221, lng=75.8058),
+            RadarLandmark(id="lm-fort", name="Amber Fort", kind="spot", x=68, y=22, lat=26.9855, lng=75.8513),
+            RadarLandmark(id="lm-mahal", name="Hawa Mahal", kind="spot", x=56, y=42, lat=26.9239, lng=75.8267),
+            RadarLandmark(id="lm-airport", name="JAI Airport", kind="airport", x=74, y=82, lat=26.8242, lng=75.8122),
+            RadarLandmark(id="lm-bazaar", name="Johari Bazaar", kind="food", x=42, y=48, lat=26.9196, lng=75.8242),
         ],
     },
     "manali": {
         "center": (32.2432, 77.1892),
         "landmarks": [
-            RadarLandmark(id="lm-hotel", name="Cedar Ridge Lodge", kind="hotel", x=46, y=54),
-            RadarLandmark(id="lm-solang", name="Solang Valley", kind="spot", x=36, y=20),
-            RadarLandmark(id="lm-mall", name="Mall Road", kind="food", x=56, y=62),
-            RadarLandmark(id="lm-hadimba", name="Hadimba Temple", kind="spot", x=30, y=50),
-            RadarLandmark(id="lm-bus", name="Volvo Stand", kind="airport", x=72, y=78),
+            RadarLandmark(id="lm-hotel", name="Cedar Ridge Lodge", kind="hotel", x=46, y=54, lat=32.2535, lng=77.1822),
+            RadarLandmark(id="lm-solang", name="Solang Valley", kind="spot", x=36, y=20, lat=32.3161, lng=77.1573),
+            RadarLandmark(id="lm-mall", name="Mall Road", kind="food", x=56, y=62, lat=32.2432, lng=77.1892),
+            RadarLandmark(id="lm-hadimba", name="Hadimba Temple", kind="spot", x=30, y=50, lat=32.2484, lng=77.1806),
+            RadarLandmark(id="lm-bus", name="Volvo Stand", kind="airport", x=72, y=78, lat=32.2358, lng=77.1898),
         ],
     },
     "kerala": {
         "center": (9.9658, 76.2421),
         "landmarks": [
-            RadarLandmark(id="lm-hotel", name="Lagoon Breeze", kind="hotel", x=46, y=52),
-            RadarLandmark(id="lm-nets", name="Chinese Fishing Nets", kind="spot", x=26, y=34),
-            RadarLandmark(id="lm-jew", name="Jew Town & Palace", kind="spot", x=58, y=68),
-            RadarLandmark(id="lm-airport", name="COK Airport Route", kind="airport", x=80, y=26),
-            RadarLandmark(id="lm-cafe", name="Princess St Cafes", kind="food", x=38, y=44),
+            RadarLandmark(id="lm-hotel", name="Lagoon Breeze", kind="hotel", x=46, y=52, lat=9.9665, lng=76.2429),
+            RadarLandmark(id="lm-nets", name="Chinese Fishing Nets", kind="spot", x=26, y=34, lat=9.9690, lng=76.2414),
+            RadarLandmark(id="lm-jew", name="Jew Town & Palace", kind="spot", x=58, y=68, lat=9.9577, lng=76.2597),
+            RadarLandmark(id="lm-airport", name="Ernakulam Ferry", kind="airport", x=80, y=26, lat=9.9742, lng=76.2775),
+            RadarLandmark(id="lm-cafe", name="Princess St Cafes", kind="food", x=38, y=44, lat=9.9648, lng=76.2408),
+        ],
+    },
+    "rishikesh": {
+        "center": (30.1250, 78.3230),
+        "landmarks": [
+            RadarLandmark(id="lm-hotel", name="Ganga Kinare Stay", kind="hotel", x=48, y=52, lat=30.1282, lng=78.3256),
+            RadarLandmark(id="lm-jhula", name="Lakshman Jhula", kind="spot", x=38, y=38, lat=30.1264, lng=78.3292),
+            RadarLandmark(id="lm-ghat", name="Triveni Ghat", kind="spot", x=42, y=76, lat=30.1033, lng=78.2994),
+            RadarLandmark(id="lm-ashram", name="Beatles Ashram", kind="spot", x=62, y=58, lat=30.1112, lng=78.3165),
+            RadarLandmark(id="lm-cafe", name="Tapovan Cafe Street", kind="food", x=34, y=28, lat=30.1304, lng=78.3220),
+        ],
+    },
+    "udaipur": {
+        "center": (24.5764, 73.6835),
+        "landmarks": [
+            RadarLandmark(id="lm-hotel", name="Jagat Niwas Haveli", kind="hotel", x=48, y=50, lat=24.5784, lng=73.6819),
+            RadarLandmark(id="lm-lake", name="Lake Pichola Jetty", kind="spot", x=40, y=60, lat=24.5720, lng=73.6790),
+            RadarLandmark(id="lm-palace", name="City Palace", kind="spot", x=55, y=54, lat=24.5764, lng=73.6835),
+            RadarLandmark(id="lm-fatah", name="Fateh Sagar Lake", kind="spot", x=46, y=24, lat=24.5990, lng=73.6740),
+            RadarLandmark(id="lm-ghat", name="Ambrai Ghat", kind="food", x=36, y=50, lat=24.5778, lng=73.6795),
+        ],
+    },
+    "pondicherry": {
+        "center": (11.9340, 79.8350),
+        "landmarks": [
+            RadarLandmark(id="lm-hotel", name="Villa Shanti", kind="hotel", x=48, y=50, lat=11.9333, lng=79.8339),
+            RadarLandmark(id="lm-beach", name="Rock Beach Promenade", kind="spot", x=66, y=50, lat=11.9338, lng=79.8368),
+            RadarLandmark(id="lm-auro", name="Auroville Visitor Ctr", kind="spot", x=38, y=20, lat=12.0069, lng=79.8105),
+            RadarLandmark(id="lm-boat", name="Chunnambar Boat House", kind="spot", x=34, y=82, lat=11.8832, lng=79.8056),
+            RadarLandmark(id="lm-cafe", name="White Town Bakeries", kind="food", x=54, y=42, lat=11.9355, lng=79.8342),
+        ],
+    },
+    "coorg": {
+        "center": (12.4244, 75.7382),
+        "landmarks": [
+            RadarLandmark(id="lm-hotel", name="Arabica Mist Cottage", kind="hotel", x=48, y=52, lat=12.4265, lng=75.7355),
+            RadarLandmark(id="lm-seat", name="Raja's Seat", kind="spot", x=42, y=62, lat=12.4146, lng=75.7366),
+            RadarLandmark(id="lm-falls", name="Abbey Falls", kind="spot", x=38, y=26, lat=12.4573, lng=75.7168),
+            RadarLandmark(id="lm-fort", name="Madikeri Fort", kind="spot", x=52, y=54, lat=12.4210, lng=75.7397),
+            RadarLandmark(id="lm-mkt", name="Madikeri Spice Market", kind="food", x=56, y=48, lat=12.4244, lng=75.7412),
         ],
     },
 }
@@ -57,23 +97,32 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%H:%M:%S UTC")
 
 
-def _distance_label(x1: float, y1: float, x2: float, y2: float) -> tuple[str, str]:
-    # 1 radar unit ≈ 45 meters on local destination grid
-    meters = int(math.hypot(x2 - x1, y2 - y1) * 45)
+def haversine_meters(lat1: float, lng1: float, lat2: float, lng2: float) -> int:
+    """Real great-circle distance in meters between two WGS84 coordinates."""
+    r = 6_371_000.0
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlambda = math.radians(lng2 - lng1)
+    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
+    return int(2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a)))
+
+
+def _distance_label(lat1: float, lng1: float, lat2: float, lng2: float) -> tuple[str, str]:
+    meters = haversine_meters(lat1, lng1, lat2, lng2)
     if meters < 120:
         return "At meetup spot", "Arrived"
     if meters < 1000:
         mins = max(1, round(meters / 75))
         return f"{meters}m away", f"{mins} min walk"
     km = round(meters / 1000, 1)
-    mins = max(3, round(km * 3.5))
+    mins = max(3, round(km * 2.8))
     return f"{km} km away", f"{mins} min cab"
 
 
 class TripRadarManager:
     """
-    In-memory WebSocket room manager for live trip-scoped squad tracking.
-    Phase 2 can back this with Redis Pub/Sub or Supabase Realtime for multi-instance scale.
+    SQLite-persisted WebSocket room manager for live trip-scoped squad tracking
+    using real WGS84 coordinates and Haversine ETA calculations.
     """
 
     def __init__(self) -> None:
@@ -92,12 +141,16 @@ class TripRadarManager:
         preset = DESTINATION_RADAR_PRESETS.get(
             destination.strip().lower(), DESTINATION_RADAR_PRESETS["goa"]
         )
+        center_lat, center_lng = preset["center"]
         landmarks: list[RadarLandmark] = preset["landmarks"]
-        meetup_landmark = landmarks[1] if len(landmarks) > 1 else landmarks[0]
+        hotel_lm = landmarks[0]
+        meetup_lm = landmarks[1] if len(landmarks) > 1 else landmarks[0]
         meetup = MeetupPin(
-            label=meetup_landmark.name,
-            x=meetup_landmark.x,
-            y=meetup_landmark.y,
+            label=meetup_lm.name,
+            x=meetup_lm.x,
+            y=meetup_lm.y,
+            lat=meetup_lm.lat,
+            lng=meetup_lm.lng,
             set_by="You",
             updated_at=_now_iso(),
         )
@@ -108,8 +161,10 @@ class TripRadarManager:
                 name="You",
                 initials="YO",
                 color="#0d9488",
-                x=48.0,
-                y=52.0,
+                x=hotel_lm.x,
+                y=hotel_lm.y,
+                lat=hotel_lm.lat,
+                lng=hotel_lm.lng,
                 status="At Hotel",
                 battery=88,
                 is_self=True,
@@ -122,6 +177,8 @@ class TripRadarManager:
                 color="#0284c7",
                 x=33.0,
                 y=49.0,
+                lat=meetup_lm.lat + 0.0065,
+                lng=meetup_lm.lng + 0.0055,
                 status="En Route",
                 battery=74,
                 is_self=False,
@@ -132,8 +189,10 @@ class TripRadarManager:
                 name="Riya",
                 initials="RI",
                 color="#7c3aed",
-                x=29.0,
-                y=45.0,
+                x=meetup_lm.x + 1.0,
+                y=meetup_lm.y - 1.0,
+                lat=meetup_lm.lat + 0.0005,
+                lng=meetup_lm.lng - 0.0004,
                 status="At Meetup",
                 battery=62,
                 is_self=False,
@@ -146,6 +205,8 @@ class TripRadarManager:
                 color="#d97706",
                 x=66.0,
                 y=64.0,
+                lat=center_lat - 0.0180,
+                lng=center_lng + 0.0220,
                 status="In Cab",
                 battery=41,
                 is_self=False,
@@ -156,7 +217,9 @@ class TripRadarManager:
         state = RadarState(
             trip_id=trip_id,
             destination=destination.strip().title(),
-            sharing_scope="Trip-scoped · Auto-expires after Day 5 checkout",
+            center_lat=center_lat,
+            center_lng=center_lng,
+            sharing_scope="Trip-scoped · Auto-expires after checkout",
             landmarks=landmarks,
             meetup_pin=meetup,
             members=members,
@@ -173,13 +236,15 @@ class TripRadarManager:
         color: str,
         x: float,
         y: float,
+        lat: float,
+        lng: float,
         status: str,
         battery: int,
         is_self: bool,
         meetup: MeetupPin,
         ghost_mode: bool = False,
     ) -> RadarMember:
-        dist, eta = _distance_label(x, y, meetup.x, meetup.y)
+        dist, eta = _distance_label(lat, lng, meetup.lat, meetup.lng)
         return RadarMember(
             id=member_id,
             name=name,
@@ -187,6 +252,8 @@ class TripRadarManager:
             color=color,
             x=round(x, 1),
             y=round(y, 1),
+            lat=round(lat, 5),
+            lng=round(lng, 5),
             status="Hidden (Ghost Mode)" if ghost_mode else status,
             battery_percent=battery,
             distance_to_meetup=dist,
@@ -221,7 +288,7 @@ class TripRadarManager:
     def _recompute_distances(self, state: RadarState) -> None:
         for member in state.members:
             dist, eta = _distance_label(
-                member.x, member.y, state.meetup_pin.x, state.meetup_pin.y
+                member.lat, member.lng, state.meetup_pin.lat, state.meetup_pin.lng
             )
             member.distance_to_meetup = dist
             member.eta_label = eta
@@ -232,16 +299,20 @@ class TripRadarManager:
         ev_type = event.get("type")
 
         if ev_type == "simulate_step":
-            # Smoothly nudge non-self squad members toward the active meetup pin
             for member in state.members:
                 if member.is_self or member.ghost_mode:
                     continue
-                dx = state.meetup_pin.x - member.x
-                dy = state.meetup_pin.y - member.y
-                step = 0.22
-                if math.hypot(dx, dy) > 2.5:
-                    member.x = round(max(8.0, min(92.0, member.x + dx * step)), 1)
-                    member.y = round(max(8.0, min(92.0, member.y + dy * step)), 1)
+                dlat = state.meetup_pin.lat - member.lat
+                dlng = state.meetup_pin.lng - member.lng
+                meters = haversine_meters(
+                    member.lat, member.lng, state.meetup_pin.lat, state.meetup_pin.lng
+                )
+                step = 0.24
+                if meters > 120:
+                    member.lat = round(member.lat + dlat * step, 5)
+                    member.lng = round(member.lng + dlng * step, 5)
+                    member.x = round(max(8.0, min(92.0, member.x + (state.meetup_pin.x - member.x) * step)), 1)
+                    member.y = round(max(8.0, min(92.0, member.y + (state.meetup_pin.y - member.y) * step)), 1)
                     member.status = "Heading to Meetup"
                 else:
                     member.status = "At Meetup"
@@ -250,6 +321,9 @@ class TripRadarManager:
         elif ev_type == "update_self":
             for member in state.members:
                 if member.is_self:
+                    if "lat" in event and "lng" in event:
+                        member.lat = round(float(event["lat"]), 5)
+                        member.lng = round(float(event["lng"]), 5)
                     if "x" in event and "y" in event:
                         member.x = round(max(6.0, min(94.0, float(event["x"]))), 1)
                         member.y = round(max(6.0, min(94.0, float(event["y"]))), 1)
@@ -265,12 +339,16 @@ class TripRadarManager:
 
         elif ev_type == "set_meetup":
             label = str(event.get("label", "Custom Meetup Pin"))[:48]
-            x = round(max(8.0, min(92.0, float(event.get("x", 50.0)))), 1)
-            y = round(max(8.0, min(92.0, float(event.get("y", 50.0)))), 1)
+            x = round(max(8.0, min(92.0, float(event.get("x", state.meetup_pin.x)))), 1)
+            y = round(max(8.0, min(92.0, float(event.get("y", state.meetup_pin.y)))), 1)
+            lat = round(float(event.get("lat", state.meetup_pin.lat)), 5)
+            lng = round(float(event.get("lng", state.meetup_pin.lng)), 5)
             state.meetup_pin = MeetupPin(
                 label=label,
                 x=x,
                 y=y,
+                lat=lat,
+                lng=lng,
                 set_by="You",
                 updated_at=_now_iso(),
             )
