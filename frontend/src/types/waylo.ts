@@ -479,6 +479,47 @@ export interface ProviderStatusResponse {
   cache: ProviderCacheStats;
 }
 
+export interface ConciergeToolTrace {
+  tool_name: string;
+  arguments: Record<string, unknown>;
+  status: "ok" | "requires_approval" | "error";
+  latency_ms: number;
+  summary: string;
+}
+
+export interface ConciergeChatResponse {
+  reply: string;
+  engine: "gemini_live" | "deterministic_nlu";
+  detected_intent:
+    | "plan_trip"
+    | "surprise_me"
+    | "replan_disruption"
+    | "compare_prices"
+    | "check_weather"
+    | "propose_booking"
+    | "general_help";
+  tool_calls: ConciergeToolTrace[];
+  created_plan: TripPlanResponse | null;
+  surprise_result: SurpriseDiscoveryResponse | null;
+  replan_result: ReplanSimulationResponse | null;
+  price_comparison: PriceComparisonResponse | null;
+  weather_result: DestinationWeatherResponse | null;
+  suggested_tab:
+    | "overview"
+    | "surprise"
+    | "group"
+    | "prices"
+    | "hotels"
+    | "itinerary"
+    | "radar"
+    | "replan"
+    | "bookings"
+    | null;
+  requires_user_approval: boolean;
+  quick_prompts: string[];
+}
+
+
 
 
 

@@ -5,6 +5,8 @@ from app.db.repository import trip_repository
 from app.domain.schemas import (
     BookingCheckoutRequest,
     BookingSagaRecord,
+    ConciergeChatRequest,
+    ConciergeChatResponse,
     DestinationSummary,
     DestinationWeatherResponse,
     GroupExpenseCreateRequest,
@@ -26,6 +28,7 @@ from app.domain.schemas import (
     TripPlanResponse,
     TripUpdateRequest,
 )
+from app.services.ai_concierge import handle_concierge_message
 from app.services.booking_saga import execute_booking_saga
 from app.services.group_planner import group_trip_manager
 from app.services.hotel_scorer import score_hotels
@@ -239,4 +242,9 @@ def checkout_trip_booking(
     if record is None:
         raise HTTPException(status_code=404, detail=f"Trip '{trip_id}' not found.")
     return execute_booking_saga(record["plan"], payload)
+
+
+@router.post("/concierge/chat", response_model=ConciergeChatResponse)
+def concierge_chat(payload: ConciergeChatRequest) -> ConciergeChatResponse:
+    return handle_concierge_message(payload, provider)
 

@@ -426,6 +426,59 @@ def test_provider_status_ttl_cache_and_amadeus_parser():
     assert parsed[0].total_price_inr == 18300
 
 
+def test_ai_concierge_hinglish_planning_surprise_replan_and_approval_guard():
+    # 1. Hinglish trip planning
+    r1 = client.post(
+        "/api/v1/concierge/chat",
+        json={
+            "message": "Mujhe Lucknow se Goa jaana hai, 5 din ke liye. Hum 3 friends hain, total budget ₹60,000 hai. Beach ke paas hotel chahiye."
+        },
+    )
+    assert r1.status_code == 200
+    d1 = r1.json()
+    assert d1["detected_intent"] == "plan_trip"
+    assert d1["created_plan"]["origin"] == "Lucknow"
+    assert d1["created_plan"]["destination"] == "Goa"
+    assert d1["created_plan"]["days"] == 5
+    assert d1["created_plan"]["travelers"] == 3
+    assert d1["created_plan"]["budget"]["total_budget_inr"] == 60000
+    assert d1["created_plan"]["stay_preference"] == "beachside"
+    assert d1["tool_calls"][0]["tool_name"] == "planner.create_trip_plan"
+    trip_id = d1["created_plan"]["trip_id"]
+
+    # 2. Hinglish Surprise Me discovery
+    r2 = client.post(
+        "/api/v1/concierge/chat",
+        json={"message": "Mere paas ₹20,000 hain aur 4 din ki chhutti hai. Koi achhi trip plan karo."},
+    )
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert d2["detected_intent"] == "surprise_me"
+    assert d2["surprise_result"]["affordable_count"] >= 2
+
+    # 3. Hinglish flight delay replanning on active trip
+    r3 = client.post(
+        "/api/v1/concierge/chat",
+        json={"message": "Flight 3 ghante delay ho gayi, schedule adjust karo", "active_trip_id": trip_id},
+    )
+    assert r3.status_code == 200
+    d3 = r3.json()
+    assert d3["detected_intent"] == "replan_disruption"
+    assert len(d3["replan_result"]["actions"]) >= 3
+
+    # 4. Booking request must require explicit user approval (never auto-pay)
+    r4 = client.post(
+        "/api/v1/concierge/chat",
+        json={"message": "Book this trip now", "active_trip_id": trip_id},
+    )
+    assert r4.status_code == 200
+    d4 = r4.json()
+    assert d4["detected_intent"] == "propose_booking"
+    assert d4["requires_user_approval"] is True
+    assert d4["tool_calls"][0]["status"] == "requires_approval"
+
+
+
 
 
 

@@ -1,5 +1,6 @@
 import type {
   BookingSagaRecord,
+  ConciergeChatResponse,
   DestinationSummary,
   DestinationWeatherResponse,
   GroupTripState,
@@ -178,4 +179,9 @@ export const wayloApi = {
     }),
   clearProviderCache: () =>
     requestJson<ProviderStatusResponse>("/api/v1/providers/cache/clear", { method: "POST" }),
+  conciergeChat: (message: string, activeTripId?: string | null) =>
+    requestJson<ConciergeChatResponse>("/api/v1/concierge/chat", {
+      method: "POST",
+      body: JSON.stringify({ message, active_trip_id: activeTripId ?? null }),
+    }),
 };

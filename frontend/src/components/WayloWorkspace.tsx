@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  Bot,
   Building2,
   CalendarClock,
   Check,
@@ -22,6 +23,7 @@ import {
   Zap,
 } from "lucide-react";
 import { formatInr, wayloApi } from "@/lib/api";
+import { AiConciergeStudio } from "@/components/AiConciergeStudio";
 import { BookingSagaStudio } from "@/components/BookingSagaStudio";
 import { BudgetBreakdown } from "@/components/BudgetBreakdown";
 import { DynamicReplanner } from "@/components/DynamicReplanner";
@@ -44,6 +46,7 @@ import type {
 } from "@/types/waylo";
 
 type ActiveTab =
+  | "concierge"
   | "overview"
   | "surprise"
   | "group"
@@ -66,6 +69,7 @@ const DEFAULT_FORM = {
 
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string; icon: typeof LayoutDashboard }> = [
   { id: "overview", label: "Trip Overview", icon: LayoutDashboard },
+  { id: "concierge", label: "AI Concierge", icon: Bot },
   { id: "surprise", label: "Surprise Me", icon: Sparkles },
   { id: "group", label: "Group Voting & Split", icon: Users },
   { id: "prices", label: "Price Compare", icon: Scale },
@@ -777,6 +781,34 @@ export function WayloWorkspace({ initialTripId }: WayloWorkspaceProps = {}) {
                 onOpenReplan={() => setActiveTab("replan")}
                 onOpenReview={() => setReviewOpen(true)}
               />
+
+              {activeTab === "concierge" && (
+                <AiConciergeStudio
+                  activeTripId={plan.trip_id}
+                  onPlanCreated={(created) => {
+                    hydrateFromPlan(created, created, false);
+                    refreshSavedTrips();
+                    showToast(`AI Concierge created & saved ${created.title}!`);
+                  }}
+                  onApplyReplan={handleApplyReplan}
+                  onLaunchSurprise={(picked) => {
+                    const nextForm = {
+                      ...form,
+                      origin: picked.origin,
+                      destination: picked.destination,
+                      days: picked.days,
+                      travelers: picked.travelers,
+                      budget_inr: picked.budget_inr,
+                      stay_preference: picked.stay_preference,
+                    };
+                    setForm(nextForm);
+                    generatePlan(nextForm);
+                    setActiveTab("overview");
+                    showToast(`Launched ${picked.destination} trip package!`);
+                  }}
+                  onJumpToTab={(tab) => setActiveTab(tab)}
+                />
+              )}
 
               {activeTab === "overview" && (
                 <div className="space-y-6">

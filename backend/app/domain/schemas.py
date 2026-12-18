@@ -352,6 +352,47 @@ class ProviderModeRequest(BaseModel):
     mode: Literal["mock", "live"]
 
 
+ConciergeIntent = Literal[
+    "plan_trip",
+    "surprise_me",
+    "replan_disruption",
+    "compare_prices",
+    "check_weather",
+    "propose_booking",
+    "general_help",
+]
+
+
+class ConciergeToolTrace(BaseModel):
+    tool_name: str
+    arguments: dict[str, object]
+    status: Literal["ok", "requires_approval", "error"] = "ok"
+    latency_ms: int = 0
+    summary: str
+
+
+class ConciergeChatRequest(BaseModel):
+    message: str = Field(min_length=2, max_length=1500)
+    active_trip_id: str | None = None
+
+
+class ConciergeChatResponse(BaseModel):
+    reply: str
+    engine: Literal["gemini_live", "deterministic_nlu"]
+    detected_intent: ConciergeIntent
+    tool_calls: list[ConciergeToolTrace] = Field(default_factory=list)
+    created_plan: TripPlanResponse | None = None
+    surprise_result: SurpriseDiscoveryResponse | None = None
+    replan_result: ReplanSimulationResponse | None = None
+    price_comparison: PriceComparisonResponse | None = None
+    weather_result: DestinationWeatherResponse | None = None
+    suggested_tab: Literal[
+        "overview", "surprise", "group", "prices", "hotels", "itinerary", "radar", "replan", "bookings"
+    ] | None = None
+    requires_user_approval: bool = False
+    quick_prompts: list[str] = Field(default_factory=list)
+
+
 class SurpriseDiscoveryRequest(BaseModel):
     origin: str = Field(default="Lucknow", min_length=2)
     budget_inr: int = Field(default=20000, ge=5000, le=2000000)
