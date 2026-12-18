@@ -30,48 +30,56 @@ class TripRepository:
         self._init_schema()
 
     def _connect(self) -> sqlite3.Connection:
+        needs_init = not self.db_path.exists() or self.db_path.stat().st_size == 0
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(self.db_path, timeout=10.0)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA foreign_keys=ON;")
+        if needs_init:
+            self._create_tables(conn)
         return conn
 
     def _init_schema(self) -> None:
         with self._connect() as conn:
-            conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS trips (
-                    trip_id TEXT PRIMARY KEY,
-                    title TEXT NOT NULL,
-                    origin TEXT NOT NULL,
-                    destination TEXT NOT NULL,
-                    days INTEGER NOT NULL,
-                    travelers INTEGER NOT NULL,
-                    budget_inr INTEGER NOT NULL,
-                    estimated_total_inr INTEGER NOT NULL,
-                    stay_preference TEXT NOT NULL,
-                    has_applied_replan INTEGER NOT NULL DEFAULT 0,
-                    plan_json TEXT NOT NULL,
-                    original_plan_json TEXT NOT NULL,
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                );
+            self._create_tables(conn)
 
-                CREATE TABLE IF NOT EXISTS group_states (
-                    trip_id TEXT PRIMARY KEY,
-                    destination TEXT NOT NULL,
-                    state_json TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                );
+    @staticmethod
+    def _create_tables(conn: sqlite3.Connection) -> None:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS trips (
+                trip_id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                origin TEXT NOT NULL,
+                destination TEXT NOT NULL,
+                days INTEGER NOT NULL,
+                travelers INTEGER NOT NULL,
+                budget_inr INTEGER NOT NULL,
+                estimated_total_inr INTEGER NOT NULL,
+                stay_preference TEXT NOT NULL,
+                has_applied_replan INTEGER NOT NULL DEFAULT 0,
+                plan_json TEXT NOT NULL,
+                original_plan_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
 
-                CREATE TABLE IF NOT EXISTS radar_states (
-                    trip_id TEXT PRIMARY KEY,
-                    destination TEXT NOT NULL,
-                    state_json TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                );
-                """
-            )
+            CREATE TABLE IF NOT EXISTS group_states (
+                trip_id TEXT PRIMARY KEY,
+                destination TEXT NOT NULL,
+                state_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS radar_states (
+                trip_id TEXT PRIMARY KEY,
+                destination TEXT NOT NULL,
+                state_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            """
+        )
 
     # --- Trips ---
     def save_trip(
