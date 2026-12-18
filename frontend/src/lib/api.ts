@@ -6,6 +6,7 @@ import type {
   HotelScoreRequest,
   HotelScoreResponse,
   PriceComparisonResponse,
+  ProviderStatusResponse,
   ReplanSimulationRequest,
   ReplanSimulationResponse,
   SagaFailureMode,
@@ -169,4 +170,12 @@ export const wayloApi = {
       `/api/v1/trips/${encodeURIComponent(tripId)}/bookings/checkout`,
       { method: "POST", body: JSON.stringify(payload) }
     ),
+  getProviderStatus: () => requestJson<ProviderStatusResponse>("/api/v1/providers/status"),
+  setProviderMode: (mode: "mock" | "live") =>
+    requestJson<ProviderStatusResponse>("/api/v1/providers/mode", {
+      method: "POST",
+      body: JSON.stringify({ mode }),
+    }),
+  clearProviderCache: () =>
+    requestJson<ProviderStatusResponse>("/api/v1/providers/cache/clear", { method: "POST" }),
 };

@@ -365,6 +365,68 @@ def test_booking_saga_happy_path_idempotency_and_rollback():
     assert len(history) == 2
 
 
+def test_provider_status_ttl_cache_and_amadeus_parser():
+    from app.adapters.live_providers import LiveTravelProvider
+
+    # Clear cache first and verify misses -> hits on repeat calls
+    cleared = client.post("/api/v1/providers/cache/clear").json()
+    assert cleared["cache"]["entries"] == 0
+
+    client.post("/api/v1/trips/plan", json={"origin": "Lucknow", "destination": "Goa", "days": 5, "travelers": 3, "budget_inr": 60000})
+    after_first = client.get("/api/v1/providers/status").json()
+    assert after_first["cache"]["entries"] >= 2
+
+    client.post("/api/v1/trips/plan", json={"origin": "Lucknow", "destination": "Goa", "days": 5, "travelers": 3, "budget_inr": 60000})
+    after_second = client.get("/api/v1/providers/status").json()
+    assert after_second["cache"]["hits"] > after_first["cache"]["hits"]
+
+    # Toggle live mode and confirm graceful fallback when keys are unset
+    live_status = client.post("/api/v1/providers/mode", json={"mode": "live"}).json()
+    assert live_status["mode"] == "live"
+    client.post("/api/v1/providers/cache/clear")
+    fallback_trip = client.post("/api/v1/trips/plan", json={"origin": "Delhi", "destination": "Jaipur", "days": 4, "travelers": 2, "budget_inr": 35000})
+    assert fallback_trip.status_code == 200
+    client.post("/api/v1/providers/mode", json={"mode": "mock"})
+
+    # Verify Amadeus flight offer response normalization
+    sample_amadeus = {
+        "data": [
+            {
+                "id": "1",
+                "price": {"currency": "EUR", "grandTotal": "200.00"},
+                "itineraries": [
+                    {
+                        "segments": [
+                            {
+                                "carrierCode": "6E",
+                                "number": "215",
+                                "departure": {"at": "2026-12-30T08:45:00"},
+                                "arrival": {"at": "2026-12-30T11:20:00"},
+                            }
+                        ]
+                    },
+                    {
+                        "segments": [
+                            {
+                                "carrierCode": "6E",
+                                "number": "216",
+                                "departure": {"at": "2027-01-03T17:10:00"},
+                                "arrival": {"at": "2027-01-03T19:45:00"},
+                            }
+                        ]
+                    },
+                ],
+            }
+        ]
+    }
+    parsed = LiveTravelProvider._parse_amadeus_flight_offers(sample_amadeus, "Lucknow", "Goa", 2)
+    assert len(parsed) == 1
+    assert parsed[0].flight_number == "6E-215"
+    assert parsed[0].departure_time == "08:45"
+    assert parsed[0].total_price_inr == 18300
+
+
+
 
 
 

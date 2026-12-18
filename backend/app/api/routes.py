@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 
-from app.adapters.mock_providers import MockTravelProvider
+from app.adapters.live_providers import LiveTravelProvider
 from app.db.repository import trip_repository
 from app.domain.schemas import (
     BookingCheckoutRequest,
@@ -14,6 +14,8 @@ from app.domain.schemas import (
     HotelScoreRequest,
     HotelScoreResponse,
     PriceComparisonResponse,
+    ProviderModeRequest,
+    ProviderStatusResponse,
     ReplanSimulationRequest,
     ReplanSimulationResponse,
     SavedTripDetail,
@@ -35,12 +37,29 @@ from app.services.trip_radar import radar_manager
 from app.services.weather import get_destination_weather
 
 router = APIRouter(prefix="/api/v1", tags=["lesgo"])
-provider = MockTravelProvider()
+provider = LiveTravelProvider()
 
 
 @router.get("/health")
 def health_check() -> dict[str, str]:
-    return {"status": "ok", "service": "lesgo-backend", "phase": "1"}
+    return {"status": "ok", "service": "lesgo-backend", "phase": "2-ready", "provider_mode": provider.mode}
+
+
+@router.get("/providers/status", response_model=ProviderStatusResponse)
+def get_provider_status() -> ProviderStatusResponse:
+    return ProviderStatusResponse(**provider.status())
+
+
+@router.post("/providers/mode", response_model=ProviderStatusResponse)
+def set_provider_mode(payload: ProviderModeRequest) -> ProviderStatusResponse:
+    provider.set_mode(payload.mode)
+    return ProviderStatusResponse(**provider.status())
+
+
+@router.post("/providers/cache/clear", response_model=ProviderStatusResponse)
+def clear_provider_cache() -> ProviderStatusResponse:
+    provider.cache.clear()
+    return ProviderStatusResponse(**provider.status())
 
 
 @router.get("/destinations", response_model=list[DestinationSummary])

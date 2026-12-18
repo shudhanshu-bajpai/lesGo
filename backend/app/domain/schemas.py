@@ -329,6 +329,29 @@ class BookingSagaRecord(BaseModel):
     created_at: str
 
 
+class ProviderCacheStats(BaseModel):
+    hits: int
+    misses: int
+    hit_rate_pct: float
+    entries: int
+    ttl_seconds: int
+
+
+class ProviderStatusResponse(BaseModel):
+    mode: Literal["mock", "live"]
+    amadeus_configured: bool
+    duffel_configured: bool
+    open_meteo_enabled: bool
+    last_flight_source: str
+    last_hotel_source: str
+    last_fallback_reason: str | None = None
+    cache: ProviderCacheStats
+
+
+class ProviderModeRequest(BaseModel):
+    mode: Literal["mock", "live"]
+
+
 class SurpriseDiscoveryRequest(BaseModel):
     origin: str = Field(default="Lucknow", min_length=2)
     budget_inr: int = Field(default=20000, ge=5000, le=2000000)

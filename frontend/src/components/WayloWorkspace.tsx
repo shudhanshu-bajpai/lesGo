@@ -29,6 +29,7 @@ import { GroupTripStudio } from "@/components/GroupTripStudio";
 import { HotelScoringEngine } from "@/components/HotelScoringEngine";
 import { ItineraryTimeline } from "@/components/ItineraryTimeline";
 import { PriceCompareStudio } from "@/components/PriceCompareStudio";
+import { ProviderEngineModal } from "@/components/ProviderEngineModal";
 import { SurpriseDiscoveryStudio } from "@/components/SurpriseDiscoveryStudio";
 import { TripHeroBanner } from "@/components/TripHeroBanner";
 import { TripRadarPanel } from "@/components/TripRadarPanel";
@@ -89,6 +90,7 @@ export function WayloWorkspace({ initialTripId }: WayloWorkspaceProps = {}) {
   const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
   const [editorOpen, setEditorOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [providerModalOpen, setProviderModalOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -488,30 +490,39 @@ export function WayloWorkspace({ initialTripId }: WayloWorkspaceProps = {}) {
           )}
         </div>
 
-        {/* Engine Status Footer */}
-        <div className="rounded-2xl border border-slate-200/80 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-900/70">
-          <div className="flex items-center gap-2">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                backendOnline === true
-                  ? "bg-emerald-500"
+        {/* Engine Status Footer (Clickable Provider & Cache Inspector) */}
+        <button
+          type="button"
+          onClick={() => setProviderModalOpen(true)}
+          className="w-full rounded-2xl border border-slate-200/80 bg-slate-50 p-3.5 text-left transition hover:border-teal-400 dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-teal-600"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  backendOnline === true
+                    ? "bg-emerald-500"
+                    : backendOnline === false
+                      ? "bg-rose-500"
+                      : "bg-slate-400"
+                }`}
+              />
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                {backendOnline === true
+                  ? "FastAPI Engine Live"
                   : backendOnline === false
-                    ? "bg-rose-500"
-                    : "bg-slate-400"
-              }`}
-            />
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-              {backendOnline === true
-                ? "FastAPI Engine Live"
-                : backendOnline === false
-                  ? "Backend Offline"
-                  : "Connecting..."}
+                    ? "Backend Offline"
+                    : "Connecting..."}
+              </span>
+            </div>
+            <span className="rounded bg-teal-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-teal-800 dark:bg-teal-950 dark:text-teal-300">
+              Inspect
             </span>
           </div>
           <p className="mt-1 text-[11px] text-slate-400">
-            Modular Monolith · SQLite Persistence
+            SQLite · TTL Cache · Amadeus/Duffel
           </p>
-        </div>
+        </button>
       </aside>
 
       {/* Main Content Area */}
@@ -978,6 +989,13 @@ export function WayloWorkspace({ initialTripId }: WayloWorkspaceProps = {}) {
           </div>
         </div>
       )}
+
+      {/* Provider & Cache Telemetry Modal */}
+      <ProviderEngineModal
+        open={providerModalOpen}
+        onClose={() => setProviderModalOpen(false)}
+        onNotify={showToast}
+      />
 
       {/* Floating Toast */}
       {toast && (

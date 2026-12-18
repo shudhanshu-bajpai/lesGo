@@ -460,6 +460,26 @@ export interface BookingSagaRecord {
   created_at: string;
 }
 
+export interface ProviderCacheStats {
+  hits: number;
+  misses: number;
+  hit_rate_pct: number;
+  entries: number;
+  ttl_seconds: number;
+}
+
+export interface ProviderStatusResponse {
+  mode: "mock" | "live";
+  amadeus_configured: boolean;
+  duffel_configured: boolean;
+  open_meteo_enabled: boolean;
+  last_flight_source: string;
+  last_hotel_source: string;
+  last_fallback_reason: string | null;
+  cache: ProviderCacheStats;
+}
+
+
 
 
 
