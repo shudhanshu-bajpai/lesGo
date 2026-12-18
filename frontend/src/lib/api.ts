@@ -6,6 +6,8 @@ import type {
   PriceComparisonResponse,
   ReplanSimulationRequest,
   ReplanSimulationResponse,
+  SavedTripDetail,
+  SavedTripSummary,
   StayPreference,
   SurpriseDiscoveryRequest,
   SurpriseDiscoveryResponse,
@@ -53,6 +55,27 @@ export const wayloApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  listTrips: (limit = 15) =>
+    requestJson<SavedTripSummary[]>(`/api/v1/trips?limit=${limit}`),
+  getTrip: (tripId: string) =>
+    requestJson<SavedTripDetail>(`/api/v1/trips/${encodeURIComponent(tripId)}`),
+  updateTrip: (
+    tripId: string,
+    payload: {
+      plan: TripPlanResponse;
+      original_plan?: TripPlanResponse;
+      has_applied_replan: boolean;
+    }
+  ) =>
+    requestJson<SavedTripDetail>(`/api/v1/trips/${encodeURIComponent(tripId)}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  deleteTrip: (tripId: string) =>
+    requestJson<{ deleted: boolean; trip_id: string }>(
+      `/api/v1/trips/${encodeURIComponent(tripId)}`,
+      { method: "DELETE" }
+    ),
   scoreHotels: (payload: HotelScoreRequest) =>
     requestJson<HotelScoreResponse>("/api/v1/hotels/score", {
       method: "POST",

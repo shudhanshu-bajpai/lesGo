@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlencode
 
 from app.adapters.base import TravelProviderAdapter
+from app.db.repository import trip_repository
 from app.domain.schemas import (
     GroupConsensus,
     GroupExpense,
@@ -173,6 +174,11 @@ class GroupTripManager:
         if trip_id in self._rooms:
             return self._rooms[trip_id]
 
+        persisted = trip_repository.get_group_state(trip_id)
+        if persisted is not None:
+            self._rooms[trip_id] = persisted
+            return persisted
+
         dest = provider.get_destination(destination)
         hotels = provider.search_hotels(dest.name)
         activities = provider.get_day_activities(dest.name, days=5, travelers=3)
@@ -278,6 +284,7 @@ class GroupTripManager:
             expenses=expenses,
         )
         self._rooms[trip_id] = state
+        trip_repository.save_group_state(state)
         return state
 
     def add_member(
@@ -310,6 +317,7 @@ class GroupTripManager:
             expenses=state.expenses,
         )
         self._rooms[trip_id] = updated
+        trip_repository.save_group_state(updated)
         return updated
 
     def toggle_vote(
@@ -330,6 +338,7 @@ class GroupTripManager:
                         opt.voter_ids = [*opt.voter_ids, member_id]
         _recalculate_poll_group(state.hotel_polls)
         _recalculate_poll_group(state.activity_polls)
+        trip_repository.save_group_state(state)
         return state
 
     def add_expense(
@@ -359,6 +368,7 @@ class GroupTripManager:
             expenses=expenses,
         )
         self._rooms[trip_id] = updated
+        trip_repository.save_group_state(updated)
         return updated
 
     def delete_expense(
@@ -379,7 +389,11 @@ class GroupTripManager:
             expenses=expenses,
         )
         self._rooms[trip_id] = updated
+        trip_repository.save_group_state(updated)
         return updated
+
+    def evict_cache(self, trip_id: str) -> None:
+        self._rooms.pop(trip_id, None)
 
     @staticmethod
     def _rebuild_state(

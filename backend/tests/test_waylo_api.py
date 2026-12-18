@@ -1,3 +1,11 @@
+import os
+import tempfile
+import uuid
+
+os.environ["LESGO_DB_PATH"] = os.path.join(
+    tempfile.gettempdir(), f"lesgo-test-{uuid.uuid4().hex[:8]}.db"
+)
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -228,5 +236,51 @@ def test_group_trip_voting_and_debt_simplification():
     ).json()
     assert sum(b["net_balance_inr"] for b in with_exp["balances"]) == 0
     assert len(with_exp["settlements"]) <= len(with_exp["members"]) - 1
+
+
+def test_trip_persistence_crud_and_shareable_lookup():
+    created = client.post(
+        "/api/v1/trips/plan",
+        json={
+            "origin": "Lucknow",
+            "destination": "Udaipur",
+            "days": 4,
+            "travelers": 2,
+            "budget_inr": 45000,
+            "stay_preference": "central",
+        },
+    )
+    assert created.status_code == 200
+    plan = created.json()
+    trip_id = plan["trip_id"]
+
+    # Appears in saved trips list
+    listed = client.get("/api/v1/trips")
+    assert listed.status_code == 200
+    assert any(item["trip_id"] == trip_id for item in listed.json())
+
+    # Fetchable directly by shareable trip_id
+    fetched = client.get(f"/api/v1/trips/{trip_id}")
+    assert fetched.status_code == 200
+    detail = fetched.json()
+    assert detail["plan"]["destination"] == "Udaipur"
+    assert detail["has_applied_replan"] is False
+
+    # Update persisted plan (e.g., marking replan applied)
+    updated_plan = {**plan, "title": "Udaipur Royal Weekend"}
+    saved = client.put(
+        f"/api/v1/trips/{trip_id}",
+        json={"plan": updated_plan, "has_applied_replan": True},
+    )
+    assert saved.status_code == 200
+    assert saved.json()["plan"]["title"] == "Udaipur Royal Weekend"
+    assert saved.json()["has_applied_replan"] is True
+
+    # Delete trip and verify 404
+    deleted = client.delete(f"/api/v1/trips/{trip_id}")
+    assert deleted.status_code == 200
+    assert deleted.json()["deleted"] is True
+    assert client.get(f"/api/v1/trips/{trip_id}").status_code == 404
+
 
 

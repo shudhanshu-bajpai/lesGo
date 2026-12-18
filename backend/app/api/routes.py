@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 
 from app.adapters.mock_providers import MockTravelProvider
+from app.db.repository import trip_repository
 from app.domain.schemas import (
     DestinationSummary,
     GroupExpenseCreateRequest,
@@ -12,10 +13,13 @@ from app.domain.schemas import (
     PriceComparisonResponse,
     ReplanSimulationRequest,
     ReplanSimulationResponse,
+    SavedTripDetail,
+    SavedTripSummary,
     SurpriseDiscoveryRequest,
     SurpriseDiscoveryResponse,
     TripPlanRequest,
     TripPlanResponse,
+    TripUpdateRequest,
 )
 from app.services.group_planner import group_trip_manager
 from app.services.hotel_scorer import score_hotels
@@ -41,7 +45,47 @@ def list_destinations() -> list[DestinationSummary]:
 
 @router.post("/trips/plan", response_model=TripPlanResponse)
 def create_trip_plan(payload: TripPlanRequest) -> TripPlanResponse:
-    return build_trip_plan(payload, provider)
+    plan = build_trip_plan(payload, provider)
+    trip_repository.save_trip(plan, original_plan=plan, has_applied_replan=False)
+    return plan
+
+
+@router.get("/trips", response_model=list[SavedTripSummary])
+def list_saved_trips(limit: int = Query(default=20, ge=1, le=50)) -> list[SavedTripSummary]:
+    return trip_repository.list_trips(limit=limit)
+
+
+@router.get("/trips/{trip_id}", response_model=SavedTripDetail)
+def get_saved_trip(trip_id: str) -> SavedTripDetail:
+    record = trip_repository.get_trip_record(trip_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail=f"Trip '{trip_id}' not found.")
+    return SavedTripDetail(**record)
+
+
+@router.put("/trips/{trip_id}", response_model=SavedTripDetail)
+def update_saved_trip(trip_id: str, payload: TripUpdateRequest) -> SavedTripDetail:
+    if payload.plan.trip_id != trip_id:
+        raise HTTPException(status_code=400, detail="Trip ID in body does not match URL.")
+    trip_repository.save_trip(
+        payload.plan,
+        original_plan=payload.original_plan,
+        has_applied_replan=payload.has_applied_replan,
+    )
+    record = trip_repository.get_trip_record(trip_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail=f"Trip '{trip_id}' not found.")
+    return SavedTripDetail(**record)
+
+
+@router.delete("/trips/{trip_id}")
+def delete_saved_trip(trip_id: str) -> dict[str, object]:
+    deleted = trip_repository.delete_trip(trip_id)
+    group_trip_manager.evict_cache(trip_id)
+    radar_manager.evict_cache(trip_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Trip '{trip_id}' not found.")
+    return {"deleted": True, "trip_id": trip_id}
 
 
 @router.post("/hotels/score", response_model=HotelScoreResponse)

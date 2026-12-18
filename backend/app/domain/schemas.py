@@ -385,3 +385,33 @@ class GroupTripState(BaseModel):
     settlements: list[SettlementTransfer]
 
 
+class SavedTripSummary(BaseModel):
+    trip_id: str
+    title: str
+    origin: str
+    destination: str
+    days: int
+    travelers: int
+    budget_inr: int
+    estimated_total_inr: int
+    stay_preference: str
+    has_applied_replan: bool = False
+    created_at: str
+    updated_at: str
+
+
+class SavedTripDetail(BaseModel):
+    plan: TripPlanResponse
+    original_plan: TripPlanResponse
+    has_applied_replan: bool = False
+    created_at: str
+    updated_at: str
+
+
+class TripUpdateRequest(BaseModel):
+    plan: TripPlanResponse
+    original_plan: TripPlanResponse | None = None
+    has_applied_replan: bool = False
+
+
+

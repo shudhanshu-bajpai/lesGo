@@ -4,16 +4,20 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Building2,
   CalendarClock,
+  Check,
   CheckCircle2,
   Compass,
+  FolderClock,
   LayoutDashboard,
   Lock,
   Plane,
   Radio,
   Scale,
+  Share2,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Trash2,
   Users,
   X,
   Zap,
@@ -31,6 +35,7 @@ import { TripRadarPanel } from "@/components/TripRadarPanel";
 import type {
   DestinationSummary,
   ReplanSimulationResponse,
+  SavedTripSummary,
   ScoredHotel,
   StayPreference,
   TripPlanResponse,
@@ -71,15 +76,21 @@ const UPCOMING_MODULES = [
   { label: "Direct Bookings", phase: "Phase 2", icon: Plane },
 ];
 
-export function WayloWorkspace() {
+interface WayloWorkspaceProps {
+  initialTripId?: string;
+}
+
+export function WayloWorkspace({ initialTripId }: WayloWorkspaceProps = {}) {
   const [form, setForm] = useState(DEFAULT_FORM);
   const [destinations, setDestinations] = useState<DestinationSummary[]>([]);
+  const [savedTrips, setSavedTrips] = useState<SavedTripSummary[]>([]);
   const [plan, setPlan] = useState<TripPlanResponse | null>(null);
   const [originalPlan, setOriginalPlan] = useState<TripPlanResponse | null>(null);
   const [hasAppliedReplan, setHasAppliedReplan] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
   const [editorOpen, setEditorOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -92,47 +103,177 @@ export function WayloWorkspace() {
     }, 3200);
   }, []);
 
-  const generatePlan = useCallback(async (input: typeof DEFAULT_FORM) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await wayloApi.createTripPlan({
-        ...input,
-        hotel_weights: {
-          affordability: 29,
-          location: 20,
-          reviews: 22,
-          amenities: 29,
-        },
-      });
-      setPlan(res);
-      setOriginalPlan(res);
-      setHasAppliedReplan(false);
-      setBackendOnline(true);
-    } catch (err) {
-      setBackendOnline(false);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to reach lesGo backend on http://localhost:8000"
-      );
-    } finally {
-      setLoading(false);
+  const syncUrlToTrip = useCallback((tripId: string) => {
+    if (typeof window === "undefined") return;
+    const targetPath = `/trips/${tripId}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.replaceState({}, "", targetPath);
     }
   }, []);
 
-  useEffect(() => {
-    wayloApi
-      .listDestinations()
-      .then((list) => {
-        setDestinations(list);
-        setBackendOnline(true);
-      })
-      .catch(() => {
-        setBackendOnline(false);
+  const refreshSavedTrips = useCallback(async () => {
+    try {
+      const list = await wayloApi.listTrips(12);
+      setSavedTrips(list);
+      return list;
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const hydrateFromPlan = useCallback(
+    (
+      loadedPlan: TripPlanResponse,
+      loadedOriginal: TripPlanResponse,
+      replanFlag: boolean
+    ) => {
+      setPlan(loadedPlan);
+      setOriginalPlan(loadedOriginal);
+      setHasAppliedReplan(replanFlag);
+      setForm({
+        origin: loadedPlan.origin,
+        destination: loadedPlan.destination,
+        days: loadedPlan.days,
+        travelers: loadedPlan.travelers,
+        budget_inr: loadedPlan.budget.total_budget_inr,
+        stay_preference: (loadedPlan.stay_preference as StayPreference) || "beachside",
+        include_sightseeing: true,
       });
-    generatePlan(DEFAULT_FORM);
-  }, [generatePlan]);
+      syncUrlToTrip(loadedPlan.trip_id);
+    },
+    [syncUrlToTrip]
+  );
+
+  const loadSavedTrip = useCallback(
+    async (tripId: string) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const detail = await wayloApi.getTrip(tripId);
+        hydrateFromPlan(detail.plan, detail.original_plan, detail.has_applied_replan);
+        setBackendOnline(true);
+        return true;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : `Trip ${tripId} not found`);
+        return false;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [hydrateFromPlan]
+  );
+
+  const generatePlan = useCallback(
+    async (input: typeof DEFAULT_FORM) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await wayloApi.createTripPlan({
+          ...input,
+          hotel_weights: {
+            affordability: 29,
+            location: 20,
+            reviews: 22,
+            amenities: 29,
+          },
+        });
+        hydrateFromPlan(res, res, false);
+        setBackendOnline(true);
+        await refreshSavedTrips();
+      } catch (err) {
+        setBackendOnline(false);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to reach lesGo backend on http://localhost:8000"
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [hydrateFromPlan, refreshSavedTrips]
+  );
+
+  useEffect(() => {
+    let active = true;
+    async function bootstrap() {
+      wayloApi
+        .listDestinations()
+        .then((list) => {
+          if (active) {
+            setDestinations(list);
+            setBackendOnline(true);
+          }
+        })
+        .catch(() => {
+          if (active) setBackendOnline(false);
+        });
+
+      const trips = await refreshSavedTrips();
+      if (!active) return;
+
+      if (initialTripId) {
+        const ok = await loadSavedTrip(initialTripId);
+        if (!ok && active) {
+          await generatePlan(DEFAULT_FORM);
+        }
+        return;
+      }
+
+      if (trips.length > 0) {
+        const ok = await loadSavedTrip(trips[0].trip_id);
+        if (ok) return;
+      }
+      await generatePlan(DEFAULT_FORM);
+    }
+    bootstrap();
+    return () => {
+      active = false;
+    };
+  }, [initialTripId, generatePlan, loadSavedTrip, refreshSavedTrips]);
+
+  async function persistPlanUpdate(
+    nextPlan: TripPlanResponse,
+    nextOriginal: TripPlanResponse | null,
+    replanFlag: boolean
+  ) {
+    try {
+      await wayloApi.updateTrip(nextPlan.trip_id, {
+        plan: nextPlan,
+        original_plan: nextOriginal ?? undefined,
+        has_applied_replan: replanFlag,
+      });
+      await refreshSavedTrips();
+    } catch {
+      // Keep optimistic UI state if persistence call fails transiently
+    }
+  }
+
+  async function handleDeleteSavedTrip(tripId: string) {
+    try {
+      await wayloApi.deleteTrip(tripId);
+      const remaining = await refreshSavedTrips();
+      showToast("Deleted saved trip");
+      if (plan?.trip_id === tripId) {
+        if (remaining.length > 0) {
+          await loadSavedTrip(remaining[0].trip_id);
+        } else {
+          await generatePlan(DEFAULT_FORM);
+        }
+      }
+    } catch {
+      showToast("Could not delete trip");
+    }
+  }
+
+  function handleCopyShareLink() {
+    if (!plan || typeof window === "undefined") return;
+    const shareUrl = `${window.location.origin}/trips/${plan.trip_id}`;
+    navigator.clipboard?.writeText(shareUrl).catch(() => {});
+    setCopiedLink(true);
+    showToast(`Copied shareable link: /trips/${plan.trip_id}`);
+    window.setTimeout(() => setCopiedLink(false), 2200);
+  }
 
   function handleSelectHotel(scored: ScoredHotel) {
     if (!plan) return;
@@ -196,12 +337,13 @@ export function WayloWorkspace() {
 
     setPlan(updatedPlan);
     setOriginalPlan(updatedPlan);
-    showToast(`Switched stay to ${scored.hotel.name} · Budget updated`);
+    persistPlanUpdate(updatedPlan, updatedPlan, hasAppliedReplan);
+    showToast(`Switched stay to ${scored.hotel.name} · Saved to trip`);
   }
 
   function handleApplyReplan(result: ReplanSimulationResponse) {
     if (!plan) return;
-    setPlan({
+    const updatedPlan: TripPlanResponse = {
       ...plan,
       itinerary: result.adjusted_itinerary,
       budget: {
@@ -209,16 +351,19 @@ export function WayloWorkspace() {
         estimated_total_inr: result.updated_estimated_total_inr,
         remaining_inr: result.updated_remaining_inr,
       },
-    });
+    };
+    setPlan(updatedPlan);
     setHasAppliedReplan(true);
+    persistPlanUpdate(updatedPlan, originalPlan, true);
     setActiveTab("itinerary");
-    showToast("Disruption adjustments applied to your live itinerary");
+    showToast("Disruption adjustments saved to your live itinerary");
   }
 
   function handleResetItinerary() {
     if (originalPlan) {
       setPlan(originalPlan);
       setHasAppliedReplan(false);
+      persistPlanUpdate(originalPlan, originalPlan, false);
       showToast("Restored original trip schedule");
     }
   }
@@ -279,8 +424,55 @@ export function WayloWorkspace() {
             </nav>
           </div>
 
+          {/* Saved Trips Switcher */}
+          {savedTrips.length > 0 && (
+            <div className="mt-7">
+              <p className="flex items-center gap-1.5 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <FolderClock className="h-3 w-3" />
+                Saved Trips ({savedTrips.length})
+              </p>
+              <div className="mt-2 max-h-48 space-y-1 overflow-y-auto pr-1">
+                {savedTrips.map((item) => {
+                  const isCurrent = plan?.trip_id === item.trip_id;
+                  return (
+                    <div
+                      key={item.trip_id}
+                      className={`group flex items-center justify-between gap-1 rounded-xl px-2.5 py-2 text-xs transition ${
+                        isCurrent
+                          ? "bg-teal-50 text-teal-900 ring-1 ring-teal-200 dark:bg-teal-950/50 dark:text-teal-200 dark:ring-teal-800"
+                          : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-900"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          loadSavedTrip(item.trip_id);
+                          setActiveTab("overview");
+                        }}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <p className="truncate font-semibold">{item.destination}</p>
+                        <p className="truncate font-mono text-[10px] opacity-75">
+                          {item.days}d · {item.travelers}p · {formatInr(item.estimated_total_inr)}
+                        </p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSavedTrip(item.trip_id)}
+                        title="Delete saved trip"
+                        className="rounded-md p-1 text-slate-400 opacity-0 transition hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100 dark:hover:bg-rose-950/50"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Roadmap Modules */}
-          <div className="mt-8">
+          <div className="mt-7">
             <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Coming Next
             </p>
@@ -328,7 +520,7 @@ export function WayloWorkspace() {
             </span>
           </div>
           <p className="mt-1 text-[11px] text-slate-400">
-            Modular Monolith · Mock Provider Adapter
+            Modular Monolith · SQLite Persistence
           </p>
         </div>
       </aside>
@@ -374,8 +566,28 @@ export function WayloWorkspace() {
               )}
             </div>
 
-            {/* Right: Customize Trip Button */}
-            <div className="flex items-center gap-2.5">
+            {/* Right: Share + Customize Trip Buttons */}
+            <div className="flex items-center gap-2">
+              {plan && (
+                <button
+                  type="button"
+                  onClick={handleCopyShareLink}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-teal-400 hover:text-teal-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-600"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-500" />
+                      Copied Link
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="h-3.5 w-3.5 text-teal-600" />
+                      Share Trip
+                    </>
+                  )}
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => setEditorOpen((prev) => !prev)}

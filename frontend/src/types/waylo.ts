@@ -369,4 +369,28 @@ export interface GroupTripState {
   settlements: SettlementTransfer[];
 }
 
+export interface SavedTripSummary {
+  trip_id: string;
+  title: string;
+  origin: string;
+  destination: string;
+  days: number;
+  travelers: number;
+  budget_inr: number;
+  estimated_total_inr: number;
+  stay_preference: string;
+  has_applied_replan: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SavedTripDetail {
+  plan: TripPlanResponse;
+  original_plan: TripPlanResponse;
+  has_applied_replan: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+
 

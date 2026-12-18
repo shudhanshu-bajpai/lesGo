@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from fastapi import WebSocket
 
+from app.db.repository import trip_repository
 from app.domain.schemas import MeetupPin, RadarLandmark, RadarMember, RadarState
 
 
@@ -83,6 +84,11 @@ class TripRadarManager:
         if trip_id in self._rooms:
             return self._rooms[trip_id]
 
+        persisted = trip_repository.get_radar_state(trip_id)
+        if persisted is not None:
+            self._rooms[trip_id] = persisted
+            return persisted
+
         preset = DESTINATION_RADAR_PRESETS.get(
             destination.strip().lower(), DESTINATION_RADAR_PRESETS["goa"]
         )
@@ -156,6 +162,7 @@ class TripRadarManager:
             members=members,
         )
         self._rooms[trip_id] = state
+        trip_repository.save_radar_state(state)
         return state
 
     def _build_member(
@@ -284,8 +291,12 @@ class TripRadarManager:
                     },
                 )
 
+        trip_repository.save_radar_state(state)
         await self.broadcast(trip_id, {"type": "state", "payload": state.model_dump()})
         return state
+
+    def evict_cache(self, trip_id: str) -> None:
+        self._rooms.pop(trip_id, None)
 
 
 radar_manager = TripRadarManager()
